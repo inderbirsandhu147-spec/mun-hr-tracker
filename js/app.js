@@ -29,7 +29,7 @@ const state = {
 
 const ROUTE_ACCESS = {
   admin_board: ['dashboard', 'departments', 'scoreboard', 'verify', 'tasks', 'weekly', 'members', 'exports', 'customisation', 'setup'],
-  dept_head: ['dashboard', 'scoreboard', 'verify', 'tasks', 'weekly', 'exports', 'customisation'],
+  dept_head: ['dashboard', 'scoreboard', 'verify', 'tasks', 'weekly', 'customisation'],
   member: ['dashboard', 'tasks', 'weekly', 'my-scores', 'customisation']
 };
 
@@ -345,15 +345,11 @@ function scopeBoxCopy() {
   if (state.user.role === 'admin_board') {
     return {
       title: 'Admin / Board Scope',
-      text: 'Full access to all departments, full scoreboard, department management, and manual scoring.'
+      text: 'Full access to all departments, full scoreboard, department management, manual scoring, and exports.'
     };
   }
   if (state.user.role === 'dept_head') {
-    const deptName = state.data?.departments?.[0]?.name || 'Your Department';
-    return {
-      title: `${deptName} Isolated`,
-      text: `You see ${deptName} only. Other departments are hidden and protected.`
-    };
+    return null;
   }
   return {
     title: 'Member Scope',
@@ -441,10 +437,10 @@ function render() {
         ${state.user.role === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Club Settings</span></button>` : ''}
       </nav>
       <div class="sidebar-bottom">
-        <div class="sidebar-scope">
+        ${scopeInfo ? `<div class="sidebar-scope">
           <h4>${icon('lock-shield', 'sm')} ${esc(scopeInfo.title)}</h4>
           <p>${esc(scopeInfo.text)}</p>
-        </div>
+        </div>` : ''}
         <div class="account">
           <div class="avatar ${state.user.role === 'admin_board' ? 'navy' : (state.user.role === 'dept_head' ? 'gold' : '')}">${esc(initials(state.user.name))}</div>
           <div style="min-width:0">
@@ -490,8 +486,8 @@ function render() {
 }
 
 function handleExport(kind) {
-  if (!state.data || state.user?.role === 'member') {
-    toast('Exports are available to Admin / Board and Department Heads only.');
+  if (!state.data || state.user?.role !== 'admin_board') {
+    toast('Exports are restricted to Admin / Board members only.');
     return;
   }
   const availableWeeks = listAvailableWeeks(state.data.tasks, state.data.scoreRecords);

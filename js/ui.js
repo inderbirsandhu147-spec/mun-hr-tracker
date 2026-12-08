@@ -48,8 +48,7 @@ export function navItemsForRole(role, counts = {}) {
       ['scoreboard', 'scoreboard-trophy', 'Dept Scoreboard'],
       ['verify', 'verify-seal', 'Verification Queue', counts.verifyPending || 0],
       ['tasks', 'tasks-gavel', 'Department Tasks'],
-      ['weekly', 'weekly-calendar', 'Weekly Record'],
-      ['exports', 'export-download', 'Export CSV / JSON']
+      ['weekly', 'weekly-calendar', 'Weekly Record']
     ];
   }
   return [
@@ -243,7 +242,7 @@ export function renderDeptHeadDashboard({ user, data }) {
   const approved = data.tasks.filter(t => t.status === 'approved').length;
 
   return `<div class="page-heading">
-    <div><h1>${esc(dept?.name || 'Department')} Dashboard</h1><p>Scoped strictly to ${esc(dept?.name || 'your department')} · Other departments are isolated · ${roleBadge('dept_head')}</p></div>
+    <div><h1>${esc(dept?.name || 'Department')} Dashboard</h1><p>${esc(CLUB_NAME)} · ${esc(dept?.name || 'Department')} · ${roleBadge('dept_head')}</p></div>
     <div class="heading-actions">
       <button type="button" class="btn primary" data-action="new-task">${icon('add-plus', 'sm')} Assign Dept Task</button>
       <button type="button" class="btn gold" data-action="give-points">${icon('points-star', 'sm')} Give Points</button>
@@ -260,7 +259,7 @@ export function renderDeptHeadDashboard({ user, data }) {
   </section>`
   + `<div class="stats">
     ${statCard('Awaiting verification', pending.length, 'Submissions from your department', 'verify-seal', pending.length ? 'warm' : 'positive')}
-    ${statCard('Department members', data.members.length, `Only ${dept?.name || 'your dept'} visible`, 'members-delegates')}
+    ${statCard('Department members', data.members.length, `Active ${dept?.name || 'department'} roster`, 'members-delegates')}
     ${statCard('Approved tasks', approved, 'Points awarded manually', 'approve-check', 'positive')}
     ${statCard('Overdue tasks', overdue.length, overdue.length ? 'Review & decide manually' : 'No overdue tasks', 'strike-warning', overdue.length ? 'danger' : 'positive')}
   </div>`
@@ -324,8 +323,7 @@ export function renderScoreboardPage({ user, data, state }) {
     <div class="heading-actions">
       <button type="button" class="btn gold" data-action="give-points">${pngBadge('btn-points')} Give Points</button>
       <button type="button" class="btn danger-outline" data-action="give-strike">${pngBadge('btn-strike')} Give Strike</button>
-      <button type="button" class="btn" data-export="scoreboard-csv">${icon('export-download', 'sm')} CSV</button>
-      <button type="button" class="btn primary" data-export="scoreboard-json">${icon('export-download', 'sm')} JSON</button>
+      ${isBoard ? `<button type="button" class="btn" data-export="scoreboard-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn primary" data-export="scoreboard-json">${icon('export-download', 'sm')} JSON</button>` : ''}
     </div>
   </div>`
   + (isBoard ? `<div class="filter-row"><select id="dept-filter" aria-label="Filter scoreboard by department"><option value="all">All departments</option>${data.departments.map(d => `<option value="${esc(d.id)}" ${deptFilter === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>` : '')
@@ -383,7 +381,7 @@ export function renderTasksPage({ user, data, state }) {
     <div><h1>${user.role === 'member' ? 'My Assigned Tasks' : (user.role === 'dept_head' ? `${esc(data.departments[0]?.name || 'Department')} Tasks` : 'All Club Tasks')}</h1><p>Track task descriptions, deadlines, statuses, and submitted link/file evidence.</p></div>
     <div class="heading-actions">
       ${canCreate ? `<button type="button" class="btn primary" data-action="new-task">${icon('add-plus', 'sm')} Assign Task</button>` : ''}
-      ${user.role !== 'member' ? `<button type="button" class="btn" data-export="tasks-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn" data-export="tasks-json">${icon('export-download', 'sm')} JSON</button>` : ''}
+      ${user.role === 'admin_board' ? `<button type="button" class="btn" data-export="tasks-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn" data-export="tasks-json">${icon('export-download', 'sm')} JSON</button>` : ''}
     </div>
   </div>`
   + `<div class="section-tabs">${tabs}</div>`
@@ -429,7 +427,7 @@ export function renderWeeklyPage({ user, data, state }) {
 
   return `<div class="page-heading">
     <div><h1>Weekly Contribution Records</h1><p>${esc(currentWeek === 'all' ? 'Cumulative' : `${currentWeek} (${bounds.label})`)} · Observational summary of tasks &amp; manual points/strikes.</p></div>
-    <div class="heading-actions">${user.role !== 'member' ? `<button type="button" class="btn" data-export="weekly-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn primary" data-export="weekly-json">${icon('export-download', 'sm')} JSON</button>` : ''}</div>
+    <div class="heading-actions">${user.role === 'admin_board' ? `<button type="button" class="btn" data-export="weekly-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn primary" data-export="weekly-json">${icon('export-download', 'sm')} JSON</button>` : ''}</div>
   </div>`
   + `<div class="filter-row">${weekSelectorHtml(availableWeeks, currentWeek)}${user.role === 'admin_board' ? `<select id="dept-filter" aria-label="Filter weekly records by department"><option value="all">All departments</option>${data.departments.map(d => `<option value="${esc(d.id)}" ${deptFilter === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>`
   + panelBox('Weekly Breakdown', `${rows.length} member(s)`, `<div class="table-wrap"><table class="table">
