@@ -34,17 +34,17 @@ const ROUTE_ACCESS = {
 };
 
 const ROUTE_TITLES = {
-  dashboard: 'Dashboard',
+  dashboard: 'Overview',
   departments: 'Departments',
   scoreboard: 'Scoreboard',
-  verify: 'Verification Queue',
+  verify: 'Verification',
   tasks: 'Tasks',
-  weekly: 'Weekly Contributions',
-  'my-scores': 'My Points & Strikes',
-  members: 'Members & Roles',
-  exports: 'Export CSV / JSON',
-  customisation: 'Appearance & Theme',
-  setup: 'Club & Supabase Settings'
+  weekly: 'Weekly',
+  'my-scores': 'Points & Strikes',
+  members: 'Members',
+  exports: 'Exports',
+  customisation: 'Appearance',
+  setup: 'Settings'
 };
 
 function canAccessRoute(route) {
@@ -66,9 +66,9 @@ function friendlyError(err) {
   if (/user is banned/i.test(msg)) return 'This member account has been deactivated by Admin / Board.';
   if (/user already registered|already exists/i.test(msg)) return 'That login username or email is already registered.';
   if (/email not confirmed/i.test(msg)) return 'Email not confirmed. Ask Admin / Board to confirm or reset your account.';
-  if (/provider is not enabled/i.test(msg)) return 'Google Sign-In is disabled in Supabase. Sign in with your club email/username and password.';
+  if (/provider is not enabled/i.test(msg)) return 'Google Sign-In is not enabled. Sign in with your username or email and password.';
   if (/row-level security|permission denied/i.test(msg)) return 'Access restricted: your role or department cannot perform this action.';
-  if (/failed to fetch|networkerror/i.test(msg)) return 'Could not reach the Supabase database. Check your internet connection and try again.';
+  if (/failed to fetch|networkerror/i.test(msg)) return 'Could not connect. Check your internet connection and try again.';
   return msg || 'Something went wrong. Please try again.';
 }
 
@@ -148,11 +148,11 @@ async function connectSupabase() {
   state.user = null;
   state.data = null;
   state.error = '';
-  renderLoading('Connecting to APU MUN Supabase database…');
+  renderLoading('Connecting…');
 
   if (!isSupabaseConfigured(settings)) {
     state.ready = true;
-    state.bootError = 'Supabase is not configured in supabase-config.js.';
+    state.bootError = 'Database configuration is missing.';
     render();
     return;
   }
@@ -177,92 +177,68 @@ async function connectSupabase() {
   }
 }
 
-function renderLoading(text = 'Connecting to APU MUN Club workspace…') {
+function renderLoading(text = 'Loading…') {
   appEl.innerHTML = `<div class="loading"><img class="loading-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}"><p>${esc(text)}</p></div>`;
 }
 
 function renderBootError() {
-  appEl.innerHTML = `<div class="login-shell">
-    <section class="login-brand">
-      <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)} Crest">
-      <span class="eyebrow">${esc(CLUB_SHORT)} DATABASE CONNECTION</span>
-      <h1>${esc(CLUB_NAME)}</h1>
-      <p>Unable to reach your Supabase database right now. Verify your internet connection or check that your Supabase project is active (not paused).</p>
-    </section>
-    <section class="login-form">
-      <div class="login-topbar">${darkToggleButtonHtml()}</div>
-      <div class="login-card">
-        <h2>Database Connection Error</h2>
-        <div class="callout error-box">${esc(state.bootError)}</div>
-        <button class="btn primary wide spaced" type="button" data-action="retry-connect">Retry Connection</button>
+  appEl.innerHTML = `<div class="login-page">
+    <div class="login-topbar">${darkToggleButtonHtml()}</div>
+    <div class="login-card">
+      <div class="login-header">
+        <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}">
+        <h1>Connection Unavailable</h1>
+        <p>Unable to reach the club database right now.</p>
       </div>
-    </section>
+      <div class="callout error-box">${esc(state.bootError)}</div>
+      <button class="btn primary wide spaced" type="button" data-action="retry-connect">Try Again</button>
+    </div>
   </div>`;
 }
 
 function renderLogin() {
   const errHtml = state.error ? `<p class="form-error" role="alert">${esc(state.error)}</p>` : '';
   const showGoogle = Boolean(store?.isGoogleEnabled?.());
-  const dbOnline = store?.capabilities?.reachable !== false;
-  appEl.innerHTML = `<div class="login-shell">
-    <section class="login-brand">
-      <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)} Crest">
-      <span class="eyebrow">DIPLOMACY · ACCOUNTABILITY · EXCELLENCE</span>
-      <h1>${esc(CLUB_NAME)}</h1>
-      <p>Centralized operations tracker for Secretariat &amp; Board leadership, isolated department heads, task verification, manual points &amp; strikes, and CSV/JSON scoreboard exports.</p>
-      <div class="login-pillars">
-        <span>Admin / Board Oversight</span>
-        <span>Department Isolation</span>
-        <span>Manual Points &amp; Strikes</span>
-        <span>CSV &amp; JSON Exports</span>
+  appEl.innerHTML = `<div class="login-page">
+    <div class="login-topbar">${darkToggleButtonHtml()}</div>
+    <div class="login-card">
+      <div class="login-header">
+        <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}">
+        <h1>${esc(CLUB_SHORT)} Club</h1>
+        <p>Sign in to continue</p>
       </div>
-    </section>
-    <section class="login-form">
-      <div class="login-topbar">${darkToggleButtonHtml()}</div>
-      <div class="login-card">
-        <h2>Sign in to APU MUN</h2>
-        <p>Sign in with the email or club username and password assigned by your Secretariat Admin / Board.</p>
-        <form data-form="auth" novalidate>
-          <label class="field">Club username or email<input name="login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. member@apu.edu.my or chloe.fin"></label>
-          <label class="field">Password<input name="password" type="password" required autocomplete="current-password" placeholder="Enter your password"></label>
-          ${errHtml}
-          <button class="btn primary wide" type="submit">${icon('lock-shield', 'sm')} Sign In</button>
-        </form>
-        ${showGoogle ? `<div class="auth-divider">OR</div>
-        <button class="btn wide" type="button" data-action="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-6-2.2-7-5.1H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5 14.2c-.3-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l3.9-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l3.9 3.1c1-2.9 3.8-5 7-5z"/></svg> Continue with Google</button>` : ''}
-        <div class="inline-actions spaced" style="justify-content:space-between">
-          <span class="mode-label"><i class="sync-dot" style="${dbOnline ? '' : 'background:var(--amber)'}"></i> ${dbOnline ? 'Supabase Connected' : 'Checking Database'}</span>
-          <span class="small muted">Need access? Contact Secretariat</span>
-        </div>
-      </div>
-    </section>
+      <form data-form="auth" novalidate>
+        <label class="field">Username or email<input name="login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@apu.edu.my"></label>
+        <label class="field">Password<input name="password" type="password" required autocomplete="current-password" placeholder="Password"></label>
+        ${errHtml}
+        <button class="btn primary wide spaced" type="submit">Sign In</button>
+      </form>
+      ${showGoogle ? `<div class="auth-divider">or</div>
+      <button class="btn wide" type="button" data-action="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-6-2.2-7-5.1H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5 14.2c-.3-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l3.9-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l3.9 3.1c1-2.9 3.8-5 7-5z"/></svg> Continue with Google</button>` : ''}
+      <p class="login-foot">Need an account? Contact the Secretariat.</p>
+    </div>
   </div>`;
 }
 
 function renderBlockedAccount() {
-  appEl.innerHTML = `<div class="login-shell">
-    <section class="login-brand">
-      <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)} Crest">
-      <span class="eyebrow">${esc(CLUB_SHORT)} ACCESS CONTROL</span>
-      <h1>Account Not Yet Assigned</h1>
-      <p>Your login succeeded, but your account is not linked to an active APU MUN role yet. If this is a brand-new database, you can claim the first Admin / Board seat below.</p>
-    </section>
-    <section class="login-form">
-      <div class="login-topbar">${darkToggleButtonHtml()}</div>
-      <div class="login-card">
-        <h2>Secretariat Setup or Approval</h2>
-        <p>Signed in as <b>${esc(state.user?.email || '')}</b></p>
-        <form data-form="bootstrap-admin" class="stack spaced" novalidate>
-          <label class="field">Your Full Name (first-time setup only)<input name="name" type="text" value="${esc(state.user?.name || '')}" maxlength="100" placeholder="e.g. Inderbir Singh"></label>
-          <p class="form-error" role="alert"></p>
-          <button class="btn primary wide" type="submit">Claim First Admin / Board Seat</button>
-        </form>
-        <p class="small muted spaced">If your club is already initialized, ask an Admin / Board member to register or reactivate your account under Members &amp; Roles.</p>
-        <div class="modal-footer">
-          <button class="btn danger-outline wide" type="button" data-action="logout">Sign Out</button>
-        </div>
+  appEl.innerHTML = `<div class="login-page">
+    <div class="login-topbar">${darkToggleButtonHtml()}</div>
+    <div class="login-card">
+      <div class="login-header">
+        <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}">
+        <h1>Access Pending</h1>
+        <p>Signed in as ${esc(state.user?.email || '')}</p>
       </div>
-    </section>
+      <form data-form="bootstrap-admin" class="stack" novalidate>
+        <label class="field">Full name (first-time setup only)<input name="name" type="text" value="${esc(state.user?.name || '')}" maxlength="100" placeholder="Your full name"></label>
+        <p class="form-error" role="alert"></p>
+        <button class="btn primary wide" type="submit">Claim First Admin Seat</button>
+      </form>
+      <p class="login-foot">Already set up? Ask the Secretariat to activate your account.</p>
+      <div class="modal-footer">
+        <button class="btn danger-outline wide" type="button" data-action="logout">Sign Out</button>
+      </div>
+    </div>
   </div>`;
 }
 
@@ -272,11 +248,11 @@ function renderCustomisationPage() {
   const isDark = resolvedColorMode(activeModePref) === 'dark';
 
   return `<div class="page-heading">
-    <div><h1>Appearance &amp; MUN Themes</h1><p>Switch between Light and Dark mode and select your personal diplomatic chamber palette.</p></div>
+    <div><h1>Appearance</h1></div>
   </div>
   <section class="panel">
     <div class="panel-head">
-      <div><h2>Color Mode (Light / Dark)</h2><p>Applies across all dashboards, modals, tables, and diplomatic palettes.</p></div>
+      <div><h2>Mode</h2></div>
       <div class="mode-segmented" role="group" aria-label="Color mode">
         <button type="button" data-color-mode-pref="light" aria-pressed="${activeModePref === 'light' ? 'true' : 'false'}">${icon('sun-light', 'sm')} Light</button>
         <button type="button" data-color-mode-pref="dark" aria-pressed="${activeModePref === 'dark' ? 'true' : 'false'}">${icon('moon-dark', 'sm')} Dark</button>
@@ -285,7 +261,7 @@ function renderCustomisationPage() {
     </div>
   </section>
   <section class="panel spaced">
-    <div class="panel-head"><div><h2>Diplomatic Chamber Palettes</h2><p>Previewing ${isDark ? 'Dark' : 'Light'} Mode swatches · Default is UN Diplomatic Blue with Laurel Gold.</p></div></div>
+    <div class="panel-head"><div><h2>Accent</h2></div></div>
     <div class="theme-grid">${Object.entries(themes).map(([key, t]) => {
       const p = isDark ? t.darkMode : t;
       return `<button type="button" class="theme-option" data-select-theme="${esc(key)}" aria-pressed="${activeTheme === key ? 'true' : 'false'}">
@@ -299,67 +275,41 @@ function renderCustomisationPage() {
 
 function renderSetupPage() {
   return `<div class="page-heading">
-    <div><h1>Club &amp; Supabase Settings</h1><p>Admin / Board database configuration, password security, and quarterly resets for ${esc(CLUB_NAME)}.</p></div>
+    <div><h1>Settings</h1></div>
   </div>
   <div class="two-col">
-    <section class="panel"><div class="panel-head"><div><h2>Supabase Database Connection</h2><p>Connected live to Supabase PostgreSQL + Auth + Storage + Realtime.</p></div></div>
-    <div class="panel-body stack">
-      <div class="callout"><strong>Backend:</strong> Supabase PostgreSQL<br><strong>Project URL:</strong> ${esc(settings.supabaseUrl)}<br><strong>Status:</strong> Connected Live</div>
+    <section class="panel"><div class="panel-head"><div><h2>Change Password</h2></div></div>
+    <div class="panel-body">
       <form data-form="changepass" novalidate>
-        <h3>Change Your Password</h3>
         <label class="field">New password (min 8 characters)<input name="password" type="password" required minlength="8" maxlength="64" autocomplete="new-password"></label>
         <p class="form-error" role="alert"></p>
         <p class="form-message"></p>
         <button class="btn primary" type="submit">${icon('lock-shield', 'sm')} Update Password</button>
       </form>
     </div></section>
-    <section class="panel"><div class="panel-head"><div><h2>Quarterly Archive &amp; Reset</h2><p>Export your full JSON/CSV archive first, then reset tasks, points, or strikes for the new quarter.</p></div></div>
+    <section class="panel"><div class="panel-head"><div><h2>Quarterly Reset</h2><p>Back up records before resetting for a new quarter.</p></div></div>
     <div class="panel-body stack">
       <div class="inline-actions">
-        <button type="button" class="btn" data-export="database-json">${icon('export-download', 'sm')} 1. Download Full JSON Backup</button>
+        <button type="button" class="btn" data-export="database-json">${icon('export-download', 'sm')} Download Backup</button>
         <button type="button" class="btn" data-export="scoreboard-csv">${icon('export-download', 'sm')} Scoreboard CSV</button>
       </div>
       <form data-form="quarterly-reset" novalidate>
         <div class="checklist">
-          <label><input type="checkbox" name="clearTasks" checked> Clear all tasks</label>
-          <label><input type="checkbox" name="resetPoints" checked> Reset all points to 0</label>
-          <label><input type="checkbox" name="resetStrikes" checked> Clear all strikes to 0</label>
+          <label><input type="checkbox" name="clearTasks" checked> Clear tasks</label>
+          <label><input type="checkbox" name="resetPoints" checked> Reset points</label>
+          <label><input type="checkbox" name="resetStrikes" checked> Clear strikes</label>
         </div>
-        <label class="field spaced">Type <b>RESET</b> to confirm quarterly reset<input name="confirmText" type="text" required placeholder="Type RESET"></label>
+        <label class="field spaced">Type <b>RESET</b> to confirm<input name="confirmText" type="text" required placeholder="RESET"></label>
         <p class="form-error" role="alert"></p>
-        <button class="btn danger" type="submit">${icon('trash-remove', 'sm')} 2. Run Quarterly Reset</button>
+        <button class="btn danger" type="submit">${icon('trash-remove', 'sm')} Run Quarterly Reset</button>
       </form>
     </div></section>
-  </div>
-  <section class="panel spaced"><div class="panel-head"><div><h2>Hierarchy &amp; Row-Level Security Rules</h2><p>Enforced in UI, PostgreSQL RLS policies, BEFORE UPDATE triggers, and Edge Function authorization.</p></div></div>
-    <div class="panel-body stack small">
-      <p><b>1. Admin / Board:</b> Full club visibility across all departments, create/remove departments, full scoreboard, manual points &amp; strikes, create/reset member logins with unique IDs &amp; passwords, quarterly resets, and full CSV/JSON exports.</p>
-      <p><b>2. Department Heads:</b> Strictly isolated to their own department (cannot view or edit any other department). View department scoreboard, assign tasks, verify evidence, and manually award points or issue strikes.</p>
-      <p><b>3. Normal Members:</b> View only tasks assigned to them, update task status with evidence links/files, and view their read-only weekly record and points/strikes history.</p>
-      <div class="callout gold-box"><strong>Manual Scoring Policy:</strong> No automatic points or automatic strikes exist anywhere in the system. Every point or strike entry requires explicit manual action with a reason.</div>
-    </div>
-  </section>`;
-}
-
-function scopeBoxCopy() {
-  if (state.user.role === 'admin_board') {
-    return {
-      title: 'Admin / Board Scope',
-      text: 'Full access to all departments, full scoreboard, department management, manual scoring, and exports.'
-    };
-  }
-  if (state.user.role === 'dept_head') {
-    return null;
-  }
-  return {
-    title: 'Member Scope',
-    text: 'View and update your assigned tasks only. Points and strikes are read-only.'
-  };
+  </div>`;
 }
 
 function renderActivePage() {
   if (!state.data) {
-    return `<div class="empty">${icon('globe-dashboard', 'lg')}<h3>Loading ${esc(CLUB_SHORT)} records…</h3><p>Synchronizing your scoped workspace from Supabase.</p></div>`;
+    return `<div class="empty">${icon('globe-dashboard', 'lg')}<h3>Loading…</h3></div>`;
   }
   const ctx = { user: state.user, data: state.data, state };
   switch (state.route) {
@@ -409,7 +359,6 @@ function render() {
     myActive: (state.data?.tasks || []).filter(t => ['not_started', 'in_progress', 'rejected'].includes(t.status)).length
   };
   const navItems = navItemsForRole(state.user.role, counts);
-  const scopeInfo = scopeBoxCopy();
   const myDeptName = state.user.role === 'admin_board'
     ? 'All Departments'
     : (state.data?.departments?.[0]?.name || 'Department');
@@ -433,14 +382,10 @@ function render() {
       </nav>
       <div class="nav-label spaced">Preferences</div>
       <nav class="nav" aria-label="Settings navigation">
-        <button type="button" data-nav="customisation" class="${state.route === 'customisation' ? 'active' : ''}">${icon('theme-palette')}<span>Appearance &amp; Theme</span></button>
-        ${state.user.role === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Club Settings</span></button>` : ''}
+        <button type="button" data-nav="customisation" class="${state.route === 'customisation' ? 'active' : ''}">${icon('theme-palette')}<span>Appearance</span></button>
+        ${state.user.role === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Settings</span></button>` : ''}
       </nav>
       <div class="sidebar-bottom">
-        ${scopeInfo ? `<div class="sidebar-scope">
-          <h4>${icon('lock-shield', 'sm')} ${esc(scopeInfo.title)}</h4>
-          <p>${esc(scopeInfo.text)}</p>
-        </div>` : ''}
         <div class="account">
           <div class="avatar ${state.user.role === 'admin_board' ? 'navy' : (state.user.role === 'dept_head' ? 'gold' : '')}">${esc(initials(state.user.name))}</div>
           <div style="min-width:0">
@@ -455,20 +400,18 @@ function render() {
       <header class="topbar">
         <div class="inline-actions">
           <button class="icon-btn menu-btn" type="button" data-action="menu" aria-label="Toggle menu">${icon('menu', 'sm')}</button>
-          <div class="breadcrumb"><span>${esc(CLUB_SHORT)}</span><span>/</span><b>${esc(ROUTE_TITLES[state.route] || 'Dashboard')}</b></div>
+          <div class="breadcrumb"><span>${esc(CLUB_SHORT)}</span><span>/</span><b>${esc(ROUTE_TITLES[state.route] || 'Overview')}</b></div>
         </div>
         <div class="top-actions">
           <label class="search">${icon('search', 'sm')}<input type="search" id="global-search" placeholder="Search tasks…" value="${esc(state.search)}"><kbd>/</kbd></label>
           ${darkToggleButtonHtml()}
-          <span class="mode-label"><i class="sync-dot"></i> Live</span>
         </div>
       </header>
       <main id="main" class="main">
         ${state.error ? `<div class="view-alert" role="alert">${esc(state.error)}</div>` : ''}
         ${renderActivePage()}
         <footer class="footer">
-          <span>${esc(CLUB_NAME)} · Operations, Task Verification &amp; Scoreboard System</span>
-          <span>${roleBadge(state.user.role)} · Manual Scoring Enforced</span>
+          <span>${esc(CLUB_NAME)}</span>
         </footer>
       </main>
     </div>

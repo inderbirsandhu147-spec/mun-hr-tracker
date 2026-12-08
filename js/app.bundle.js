@@ -1846,30 +1846,30 @@ const roleBadge = role => `<span class="role-pill ${esc(role)}">${esc(ROLE_LABEL
 function navItemsForRole(role, counts = {}) {
   if (role === 'admin_board') {
     return [
-      ['dashboard', 'globe-dashboard', 'Board Overview'],
+      ['dashboard', 'globe-dashboard', 'Overview'],
       ['departments', 'departments', 'Departments'],
-      ['scoreboard', 'scoreboard-trophy', 'Full Scoreboard'],
-      ['verify', 'verify-seal', 'Verification Queue', counts.verifyPending || 0],
-      ['tasks', 'tasks-gavel', 'All Tasks'],
-      ['weekly', 'weekly-calendar', 'Weekly Records'],
-      ['members', 'members-delegates', 'Members & Roles'],
-      ['exports', 'export-download', 'Export CSV / JSON']
+      ['scoreboard', 'scoreboard-trophy', 'Scoreboard'],
+      ['verify', 'verify-seal', 'Verification', counts.verifyPending || 0],
+      ['tasks', 'tasks-gavel', 'Tasks'],
+      ['weekly', 'weekly-calendar', 'Weekly'],
+      ['members', 'members-delegates', 'Members'],
+      ['exports', 'export-download', 'Exports']
     ];
   }
   if (role === 'dept_head') {
     return [
-      ['dashboard', 'globe-dashboard', 'Dept Dashboard'],
-      ['scoreboard', 'scoreboard-trophy', 'Dept Scoreboard'],
-      ['verify', 'verify-seal', 'Verification Queue', counts.verifyPending || 0],
-      ['tasks', 'tasks-gavel', 'Department Tasks'],
-      ['weekly', 'weekly-calendar', 'Weekly Record']
+      ['dashboard', 'globe-dashboard', 'Overview'],
+      ['scoreboard', 'scoreboard-trophy', 'Scoreboard'],
+      ['verify', 'verify-seal', 'Verification', counts.verifyPending || 0],
+      ['tasks', 'tasks-gavel', 'Tasks'],
+      ['weekly', 'weekly-calendar', 'Weekly']
     ];
   }
   return [
-    ['dashboard', 'globe-dashboard', 'My Dashboard'],
+    ['dashboard', 'globe-dashboard', 'Overview'],
     ['tasks', 'tasks-gavel', 'My Tasks', counts.myActive || 0],
-    ['weekly', 'weekly-calendar', 'My Weekly Record'],
-    ['my-scores', 'points-star', 'My Points & Strikes']
+    ['weekly', 'weekly-calendar', 'Weekly'],
+    ['my-scores', 'points-star', 'Points & Strikes']
   ];
 }
 
@@ -1996,7 +1996,7 @@ function renderAdminDashboard({ user, data }) {
   const totalStrikes = data.members.reduce((n, m) => n + Number(m.strikes || 0), 0);
 
   return `<div class="page-heading">
-    <div><h1>Secretariat &amp; Board Overview</h1><p>${esc(CLUB_NAME)} · Full visibility across all departments · ${roleBadge('admin_board')}</p></div>
+    <div><h1>Overview</h1><p>${esc(CLUB_NAME)} ${roleBadge('admin_board')}</p></div>
     <div class="heading-actions">
       <button type="button" class="btn" data-action="new-dept">${icon('add-plus', 'sm')} New Department</button>
       <button type="button" class="btn primary" data-action="new-task">${icon('tasks-gavel', 'sm')} Assign Task</button>
@@ -2004,29 +2004,21 @@ function renderAdminDashboard({ user, data }) {
       <button type="button" class="btn danger-outline" data-action="give-strike">${icon('strike-warning', 'sm')} Give Strike</button>
     </div>
   </div>`
-  + `<section class="hero-banner">
-    <div>
-      <div class="eyebrow">ASIA PACIFIC UNIVERSITY MODEL UNITED NATIONS</div>
-      <h2>Executive Secretariat &amp; Department Oversight</h2>
-      <p>Create or remove departments, verify deliverables, manage the club-wide scoreboard, manually award points or strikes, and export clean CSV &amp; JSON databases.</p>
-    </div>
-    <img class="hero-emblem" src="./assets/logos/mun-hero-emblem.svg" alt="APU MUN Emblem">
-  </section>`
   + `<div class="stats">
-    ${statCard('Departments', data.departments.length, `${data.members.length} total club members`, 'departments')}
-    ${statCard('Pending verification', pending.length, pending.length ? 'Click Verification Queue to review' : 'All submissions reviewed', 'verify-seal', pending.length ? 'warm' : 'positive')}
-    ${statCard('Overdue tasks', overdue.length, overdue.length ? 'Check department progress' : 'All deadlines on track', 'tasks-gavel', overdue.length ? 'danger' : 'positive')}
-    ${statCard('Active club strikes', totalStrikes, 'Manual points & strikes enforced', 'strike-warning', totalStrikes ? 'warm' : 'positive')}
+    ${statCard('Departments', data.departments.length, `${data.members.length} members`, 'departments')}
+    ${statCard('Pending verification', pending.length, pending.length ? 'Awaiting review' : 'All reviewed', 'verify-seal', pending.length ? 'warm' : 'positive')}
+    ${statCard('Overdue tasks', overdue.length, overdue.length ? 'Needs attention' : 'On track', 'tasks-gavel', overdue.length ? 'danger' : 'positive')}
+    ${statCard('Active strikes', totalStrikes, totalStrikes ? 'Across club' : 'None active', 'strike-warning', totalStrikes ? 'warm' : 'positive')}
   </div>`
-  + panelBox('All Club Departments', 'Inspect every department, edit leadership, or safely remove departments.', `<div class="panel-body card-grid">${summaries.map(d => `<article class="dept-card ${esc(d.color)}">
+  + panelBox('Departments', '', `<div class="panel-body card-grid">${summaries.map(d => `<article class="dept-card ${esc(d.color)}">
     <div class="dept-card-head">
       <div><span class="chip">${esc(d.code)}</span><h3 style="margin-top:6px">${esc(d.name)}</h3><small class="muted">Head: ${esc(d.headName)}</small></div>
-      <span class="chip ${d.totalTasks ? 'green' : 'gray'}">${d.totalTasks ? `${d.approved}/${d.totalTasks} approved` : 'No tasks yet'}</span>
+      <span class="chip ${d.totalTasks ? 'green' : 'gray'}">${d.totalTasks ? `${d.approved}/${d.totalTasks} approved` : 'No tasks'}</span>
     </div>
-    <p class="small muted">${esc(d.description || 'No description provided.')}</p>
+    ${d.description ? `<p class="small muted">${esc(d.description)}</p>` : ''}
     <div class="dept-metrics">
       <div><b>${d.memberCount}</b><small>Members</small></div>
-      <div><b>${d.totalPoints}</b><small>Dept Points</small></div>
+      <div><b>${d.totalPoints}</b><small>Points</small></div>
       <div><b class="${d.totalStrikes ? 'delta-neg' : ''}">${d.totalStrikes}</b><small>Strikes</small></div>
     </div>
     <div class="card-actions">
@@ -2034,13 +2026,10 @@ function renderAdminDashboard({ user, data }) {
       <button type="button" class="btn subtle" data-edit-dept="${esc(d.departmentId)}">Edit</button>
       <button type="button" class="btn subtle danger-outline" data-remove-dept="${esc(d.departmentId)}">${icon('trash-remove', 'sm')} Remove</button>
     </div>
-  </article>`).join('')}</div>`, `<button type="button" class="text-btn" data-nav="departments">Manage departments ${icon('arrow-right', 'sm')}</button>`)
+  </article>`).join('')}</div>`, `<button type="button" class="text-btn" data-nav="departments">Manage ${icon('arrow-right', 'sm')}</button>`)
   + `<div class="two-col spaced">
-    ${panelBox('Club Scoreboard (Top 6)', 'Full points & strikes standings across all departments.', scoreboardTableHtml(scoreboard.slice(0, 6), { user, showDept: true, allowScoring: true }), `<button type="button" class="text-btn" data-nav="scoreboard">Full scoreboard ${icon('arrow-right', 'sm')}</button>`)}
-    ${panelBox('Quick Database Exports', 'Download full scoreboard or complete club database in CSV or JSON.', `<div class="panel-body stack">
-      <div class="list-row">${pngBadge('btn-scoreboard', 'lg')}<div class="list-info"><strong>Full Club Scoreboard</strong><p>Ranked points, strikes, and approved tasks across all departments.</p></div><button type="button" class="btn subtle" data-export="scoreboard-csv">CSV</button><button type="button" class="btn subtle primary" data-export="scoreboard-json">JSON</button></div>
-      <div class="list-row">${pngBadge('btn-export', 'lg')}<div class="list-info"><strong>Complete Club Database</strong><p>Departments, members, tasks, evidence links, score ledger, and weekly summaries.</p></div><button type="button" class="btn subtle" data-export="tasks-csv">Tasks CSV</button><button type="button" class="btn subtle primary" data-export="database-json">Full JSON</button></div>
-    </div>`, `<button type="button" class="text-btn" data-nav="exports">All exports ${icon('arrow-right', 'sm')}</button>`)}
+    ${panelBox('Scoreboard', '', scoreboardTableHtml(scoreboard.slice(0, 6), { user, showDept: true, allowScoring: true }), `<button type="button" class="text-btn" data-nav="scoreboard">View all ${icon('arrow-right', 'sm')}</button>`)}
+    ${panelBox('Pending Verification', '', `<div class="panel-body">${pending.slice(0, 5).map(t => `<div class="list-row"><div class="list-info"><strong>${esc(t.title)}</strong><p>${esc(t.assigneeName)} · ${esc(t.departmentName)}</p></div><button type="button" class="btn primary subtle" data-open-task="${esc(t.id)}">Review ${icon('arrow-right', 'sm')}</button></div>`).join('') || emptyBox('All caught up', 'No submissions waiting for review.')}</div>`, `<button type="button" class="text-btn" data-nav="verify">Open queue ${icon('arrow-right', 'sm')}</button>`)}
   </div>`;
 }
 
@@ -2055,30 +2044,22 @@ function renderDeptHeadDashboard({ user, data }) {
   const approved = data.tasks.filter(t => t.status === 'approved').length;
 
   return `<div class="page-heading">
-    <div><h1>${esc(dept?.name || 'Department')} Dashboard</h1><p>${esc(CLUB_NAME)} · ${esc(dept?.name || 'Department')} · ${roleBadge('dept_head')}</p></div>
+    <div><h1>${esc(dept?.name || 'Department')}</h1><p>${roleBadge('dept_head')}</p></div>
     <div class="heading-actions">
-      <button type="button" class="btn primary" data-action="new-task">${icon('add-plus', 'sm')} Assign Dept Task</button>
+      <button type="button" class="btn primary" data-action="new-task">${icon('add-plus', 'sm')} Assign Task</button>
       <button type="button" class="btn gold" data-action="give-points">${icon('points-star', 'sm')} Give Points</button>
       <button type="button" class="btn danger-outline" data-action="give-strike">${icon('strike-warning', 'sm')} Give Strike</button>
     </div>
   </div>`
-  + `<section class="hero-banner">
-    <div>
-      <div class="eyebrow">${esc(dept?.code || 'DEPT')} DEPARTMENT · ASIA PACIFIC UNIVERSITY MUN</div>
-      <h2>${esc(dept?.name || 'Department')} Operations</h2>
-      <p>Assign tasks to your members, verify their submitted evidence, and manually award points for completion or issue strikes when deadlines are missed.</p>
-    </div>
-    <img class="hero-emblem" src="./assets/logos/mun-hero-emblem.svg" alt="APU MUN Emblem">
-  </section>`
   + `<div class="stats">
-    ${statCard('Awaiting verification', pending.length, 'Submissions from your department', 'verify-seal', pending.length ? 'warm' : 'positive')}
-    ${statCard('Department members', data.members.length, `Active ${dept?.name || 'department'} roster`, 'members-delegates')}
-    ${statCard('Approved tasks', approved, 'Points awarded manually', 'approve-check', 'positive')}
-    ${statCard('Overdue tasks', overdue.length, overdue.length ? 'Review & decide manually' : 'No overdue tasks', 'strike-warning', overdue.length ? 'danger' : 'positive')}
+    ${statCard('Pending verification', pending.length, pending.length ? 'Awaiting review' : 'All reviewed', 'verify-seal', pending.length ? 'warm' : 'positive')}
+    ${statCard('Members', data.members.length, 'Active roster', 'members-delegates')}
+    ${statCard('Approved tasks', approved, 'Verified', 'approve-check', 'positive')}
+    ${statCard('Overdue tasks', overdue.length, overdue.length ? 'Needs attention' : 'On track', 'strike-warning', overdue.length ? 'danger' : 'positive')}
   </div>`
   + `<div class="two-col">
-    ${panelBox(`${dept?.name || 'Department'} Scoreboard`, 'Points & strikes for your department members (manual scoring only).', scoreboardTableHtml(scoreboard, { user, showDept: false, allowScoring: true }), `<button type="button" class="text-btn" data-nav="scoreboard">Full view ${icon('arrow-right', 'sm')}</button>`)}
-    ${panelBox('Verification Queue', 'Inspect evidence links/files and approve or reject.', `<div class="panel-body">${pending.slice(0, 5).map(t => `<div class="list-row"><div class="list-info"><strong>${esc(t.title)}</strong><p>${esc(t.assigneeName)} · ${(t.evidenceLinks?.length || 0)} link(s), ${(t.submissionFiles?.length || 0)} file(s)</p></div><button type="button" class="btn primary subtle" data-open-task="${esc(t.id)}">Verify ${icon('arrow-right', 'sm')}</button></div>`).join('') || emptyBox('Queue clear', 'No submitted tasks waiting for verification.')}</div>`, `<button type="button" class="text-btn" data-nav="verify">Open queue ${icon('arrow-right', 'sm')}</button>`)}
+    ${panelBox('Scoreboard', '', scoreboardTableHtml(scoreboard, { user, showDept: false, allowScoring: true }), `<button type="button" class="text-btn" data-nav="scoreboard">View all ${icon('arrow-right', 'sm')}</button>`)}
+    ${panelBox('Verification', '', `<div class="panel-body">${pending.slice(0, 5).map(t => `<div class="list-row"><div class="list-info"><strong>${esc(t.title)}</strong><p>${esc(t.assigneeName)} · ${(t.evidenceLinks?.length || 0)} link(s), ${(t.submissionFiles?.length || 0)} file(s)</p></div><button type="button" class="btn primary subtle" data-open-task="${esc(t.id)}">Verify ${icon('arrow-right', 'sm')}</button></div>`).join('') || emptyBox('Queue clear', 'No submitted tasks waiting for verification.')}</div>`, `<button type="button" class="text-btn" data-nav="verify">Open queue ${icon('arrow-right', 'sm')}</button>`)}
   </div>`;
 }
 
@@ -2096,26 +2077,18 @@ function renderMemberDashboard({ user, data }) {
   const weekly = me ? computeWeeklyContributions({ members: [me], departments: data.departments, tasks: myTasks, scoreRecords: data.scoreRecords, weekKey: currentWeek })[0] : null;
 
   return `<div class="page-heading">
-    <div><h1>Welcome, ${esc((me?.name || user.name).split(' ')[0])}</h1><p>${esc(me?.title || 'Club Member')} · ${esc(dept?.name || 'Department')} · ${roleBadge('member')}</p></div>
-    <div class="heading-actions"><button type="button" class="btn primary" data-nav="tasks">${icon('tasks-gavel', 'sm')} Open My Tasks</button></div>
+    <div><h1>Welcome, ${esc((me?.name || user.name).split(' ')[0])}</h1><p>${esc(me?.title || 'Member')} · ${esc(dept?.name || '')}</p></div>
+    <div class="heading-actions"><button type="button" class="btn primary" data-nav="tasks">${icon('tasks-gavel', 'sm')} My Tasks</button></div>
   </div>`
-  + `<section class="hero-banner">
-    <div>
-      <div class="eyebrow">${esc(dept?.name || 'APU MUN CLUB')}</div>
-      <h2>Your Assigned Deliverables</h2>
-      <p>Update task statuses from Not Started to In Progress, attach links or files as evidence, and submit your work for Department Head verification.</p>
-    </div>
-    <img class="hero-emblem" src="./assets/logos/mun-hero-emblem.svg" alt="APU MUN Emblem">
-  </section>`
   + `<div class="stats">
-    ${statCard('Active & rework tasks', active.length, active.some(t => t.status === 'rejected') ? 'Includes rejected task' : 'Ready to work on', 'tasks-gavel')}
-    ${statCard('Awaiting verification', submitted.length, 'Submitted to Dept Head', 'verify-seal', 'warm')}
-    ${statCard('Approved tasks', approved.length, `${weekly?.tasksApproved || 0} approved this week`, 'approve-check', 'positive')}
-    ${statCard('My points & strikes', `${Number(me?.points || 0)} pts`, `${Number(me?.strikes || 0)} active strike(s) · Read-only`, 'points-star', Number(me?.strikes || 0) > 0 ? 'danger' : 'positive')}
+    ${statCard('Active tasks', active.length, active.some(t => t.status === 'rejected') ? 'Revision requested' : 'Open', 'tasks-gavel')}
+    ${statCard('Submitted', submitted.length, 'Awaiting review', 'verify-seal', 'warm')}
+    ${statCard('Approved', approved.length, `${weekly?.tasksApproved || 0} this week`, 'approve-check', 'positive')}
+    ${statCard('Points & strikes', `${Number(me?.points || 0)} pts`, `${Number(me?.strikes || 0)} active strike(s)`, 'points-star', Number(me?.strikes || 0) > 0 ? 'danger' : 'positive')}
   </div>`
   + `<div class="two-col">
-    ${panelBox('Tasks Assigned to You', 'Click Update to change status or attach evidence links and files.', `<div class="panel-body">${active.slice(0, 6).map(t => `<div class="list-row"><div class="list-info"><strong>${esc(t.title)}</strong><p>${statusChip(t.status)} · Due ${deadlineHtml(t.deadline, t.status)}</p></div><button type="button" class="btn subtle primary" data-open-task="${esc(t.id)}">${t.status === 'rejected' ? 'Revise' : 'Update'} ${icon('arrow-right', 'sm')}</button></div>`).join('') || emptyBox('All caught up', 'You have no pending tasks right now.')}</div>`, `<button type="button" class="text-btn" data-nav="tasks">All my tasks ${icon('arrow-right', 'sm')}</button>`)}
-    ${panelBox('My Points & Strike History', 'Read-only record awarded manually by your Department Head or Admin / Board.', scoreLedgerHtml([...data.scoreRecords].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 5), data.departments, { showMember: false }), `<button type="button" class="text-btn" data-nav="my-scores">Full history ${icon('arrow-right', 'sm')}</button>`)}
+    ${panelBox('Assigned Tasks', '', `<div class="panel-body">${active.slice(0, 6).map(t => `<div class="list-row"><div class="list-info"><strong>${esc(t.title)}</strong><p>${statusChip(t.status)} · Due ${deadlineHtml(t.deadline, t.status)}</p></div><button type="button" class="btn subtle primary" data-open-task="${esc(t.id)}">${t.status === 'rejected' ? 'Revise' : 'Open'} ${icon('arrow-right', 'sm')}</button></div>`).join('') || emptyBox('All caught up', 'You have no pending tasks right now.')}</div>`, `<button type="button" class="text-btn" data-nav="tasks">All tasks ${icon('arrow-right', 'sm')}</button>`)}
+    ${panelBox('Points & Strikes', '', scoreLedgerHtml([...data.scoreRecords].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 5), data.departments, { showMember: false }), `<button type="button" class="text-btn" data-nav="my-scores">Full history ${icon('arrow-right', 'sm')}</button>`)}
   </div>`;
 }
 
@@ -2132,7 +2105,7 @@ function renderScoreboardPage({ user, data, state }) {
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
   return `<div class="page-heading">
-    <div><h1>${isBoard ? 'Full Club Scoreboard' : `${esc(data.departments[0]?.name || 'Department')} Scoreboard`}</h1><p>Ranked points and strikes · All points and strikes are awarded manually (no automatic scoring).</p></div>
+    <div><h1>${isBoard ? 'Scoreboard' : `${esc(data.departments[0]?.name || 'Department')} Scoreboard`}</h1></div>
     <div class="heading-actions">
       <button type="button" class="btn gold" data-action="give-points">${pngBadge('btn-points')} Give Points</button>
       <button type="button" class="btn danger-outline" data-action="give-strike">${pngBadge('btn-strike')} Give Strike</button>
@@ -2140,13 +2113,13 @@ function renderScoreboardPage({ user, data, state }) {
     </div>
   </div>`
   + (isBoard ? `<div class="filter-row"><select id="dept-filter" aria-label="Filter scoreboard by department"><option value="all">All departments</option>${data.departments.map(d => `<option value="${esc(d.id)}" ${deptFilter === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>` : '')
-  + panelBox('Rankings', `${rows.length} active member(s)`, scoreboardTableHtml(rows, { user, showDept: isBoard, allowScoring: true }))
-  + `<div class="spaced">${panelBox('Manual Points & Strikes Audit Log', `${recentLogs.length} entry/entries`, scoreLedgerHtml(recentLogs, data.departments))}</div>`;
+  + panelBox('Rankings', `${rows.length} member(s)`, scoreboardTableHtml(rows, { user, showDept: isBoard, allowScoring: true }))
+  + `<div class="spaced">${panelBox('Points & Strikes History', `${recentLogs.length} entry/entries`, scoreLedgerHtml(recentLogs, data.departments))}</div>`;
 }
 function renderDepartmentsPage({ data }) {
   const summaries = computeDepartmentSummaries({ members: data.members, departments: data.departments, tasks: data.tasks, scoreRecords: data.scoreRecords, weekKey: 'all' });
   return `<div class="page-heading">
-    <div><h1>Club Departments</h1><p>Admin / Board members can create new departments, edit leadership, or remove departments safely.</p></div>
+    <div><h1>Departments</h1></div>
     <div class="heading-actions">
       <button type="button" class="btn" data-export="departments-json">${icon('export-download', 'sm')} Export JSON</button>
       <button type="button" class="btn primary" data-action="new-dept">${icon('add-plus', 'sm')} Create Department</button>
@@ -2157,14 +2130,14 @@ function renderDepartmentsPage({ data }) {
       <div><span class="chip">${esc(d.code)}</span><h3 style="margin-top:6px">${esc(d.name)}</h3><small class="muted">Head: ${esc(d.headName)}</small></div>
       <span class="chip ${d.totalTasks ? 'green' : 'gray'}">${d.approved}/${d.totalTasks} approved</span>
     </div>
-    <p class="small muted">${esc(d.description || 'No description added.')}</p>
+    ${d.description ? `<p class="small muted">${esc(d.description)}</p>` : ''}
     <div class="dept-metrics">
       <div><b>${d.memberCount}</b><small>Members</small></div>
-      <div><b>${d.totalPoints}</b><small>Total Points</small></div>
-      <div><b class="${d.totalStrikes ? 'delta-neg' : ''}">${d.totalStrikes}</b><small>Active Strikes</small></div>
+      <div><b>${d.totalPoints}</b><small>Points</small></div>
+      <div><b class="${d.totalStrikes ? 'delta-neg' : ''}">${d.totalStrikes}</b><small>Strikes</small></div>
     </div>
     <div class="card-actions">
-      <button type="button" class="btn subtle" data-filter-dept-tasks="${esc(d.departmentId)}">${icon('tasks-gavel', 'sm')} View Tasks</button>
+      <button type="button" class="btn subtle" data-filter-dept-tasks="${esc(d.departmentId)}">${icon('tasks-gavel', 'sm')} Tasks</button>
       <button type="button" class="btn subtle" data-edit-dept="${esc(d.departmentId)}">Edit</button>
       <button type="button" class="btn subtle danger-outline" data-remove-dept="${esc(d.departmentId)}">${icon('trash-remove', 'sm')} Remove Department</button>
     </div>
@@ -2185,11 +2158,11 @@ function renderTasksPage({ user, data, state }) {
 
   const tabs = ['all', ...TASK_STATUSES].map(st => {
     const count = data.tasks.filter(t => (deptFilter === 'all' || t.departmentId === deptFilter) && (st === 'all' || t.status === st)).length;
-    return `<button type="button" data-status-tab="${st}" class="${statusFilter === st ? 'active' : ''}">${st === 'all' ? 'All tasks' : esc(TASK_STATUS_LABELS[st])}<span>${count}</span></button>`;
+    return `<button type="button" data-status-tab="${st}" class="${statusFilter === st ? 'active' : ''}">${st === 'all' ? 'All' : esc(TASK_STATUS_LABELS[st])}<span>${count}</span></button>`;
   }).join('');
 
   return `<div class="page-heading">
-    <div><h1>${user.role === 'member' ? 'My Assigned Tasks' : (user.role === 'dept_head' ? `${esc(data.departments[0]?.name || 'Department')} Tasks` : 'All Club Tasks')}</h1><p>Track task descriptions, deadlines, statuses, and submitted link/file evidence.</p></div>
+    <div><h1>${user.role === 'member' ? 'My Tasks' : (user.role === 'dept_head' ? `${esc(data.departments[0]?.name || 'Department')} Tasks` : 'Tasks')}</h1></div>
     <div class="heading-actions">
       ${canCreate ? `<button type="button" class="btn primary" data-action="new-task">${icon('add-plus', 'sm')} Assign Task</button>` : ''}
       ${user.role === 'admin_board' ? `<button type="button" class="btn" data-export="tasks-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn" data-export="tasks-json">${icon('export-download', 'sm')} JSON</button>` : ''}
@@ -2197,7 +2170,7 @@ function renderTasksPage({ user, data, state }) {
   </div>`
   + `<div class="section-tabs">${tabs}</div>`
   + `<div class="filter-row">
-    <input type="search" id="task-search" placeholder="Filter by title, description, or member…" value="${esc(state.search || '')}">
+    <input type="search" id="task-search" placeholder="Search tasks…" value="${esc(state.search || '')}">
     ${user.role === 'admin_board' ? `<select id="dept-filter" aria-label="Filter tasks by department"><option value="all">All departments</option>${data.departments.map(d => `<option value="${esc(d.id)}" ${deptFilter === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}
     ${(statusFilter !== 'all' || deptFilter !== 'all' || q) ? `<button type="button" class="btn subtle" data-action="clear-filters">Clear filters</button>` : ''}
   </div>`
@@ -2208,7 +2181,7 @@ function renderVerificationPage({ user, data }) {
   const recent = data.tasks.filter(t => ['approved', 'rejected'].includes(t.status)).sort((a, b) => (b.verifiedAt || '').localeCompare(a.verifiedAt || '')).slice(0, 8);
 
   return `<div class="page-heading">
-    <div><h1>Submission Verification Queue</h1><p>Review evidence links and files, then approve or reject. Award points or strikes manually afterward if appropriate.</p></div>
+    <div><h1>Verification</h1></div>
   </div>`
   + (pending.length ? `<div class="card-grid">${pending.map(t => {
     const isSelf = (user.memberId && t.assigneeId === user.memberId) || (user.email && t.assigneeEmail === user.email);
@@ -2216,15 +2189,15 @@ function renderVerificationPage({ user, data }) {
       <div class="dept-card-head"><span class="chip">${esc(t.departmentName)}</span>${statusChip(t.status)}</div>
       <h3>${esc(t.title)}</h3>
       <p class="small">Submitted by <b>${esc(t.assigneeName)}</b> · Due ${deadlineHtml(t.deadline, t.status)}</p>
-      <p class="small muted">${esc(t.submissionNotes || 'No summary attached.')}</p>
-      <div class="small"><b>Evidence:</b> ${(t.evidenceLinks?.length || 0)} link(s) · ${(t.submissionFiles?.length || 0)} file(s)</div>
+      ${t.submissionNotes ? `<p class="small muted">${esc(t.submissionNotes)}</p>` : ''}
+      <div class="small muted">${(t.evidenceLinks?.length || 0)} link(s) · ${(t.submissionFiles?.length || 0)} file(s)</div>
       <div class="card-actions">
         <button type="button" class="btn subtle" data-open-task="${esc(t.id)}">Inspect</button>
-        ${isSelf ? '<span class="small muted">Admin / Board verifies Dept Head tasks</span>' : `<button type="button" class="btn subtle primary" data-open-task="${esc(t.id)}">${icon('verify-seal', 'sm')} Verify</button>`}
+        ${isSelf ? '<span class="small muted">Verified by Admin / Board</span>' : `<button type="button" class="btn subtle primary" data-open-task="${esc(t.id)}">${icon('verify-seal', 'sm')} Verify</button>`}
       </div>
     </article>`;
-  }).join('')}</div>` : emptyBox('Verification queue is clear', 'Submitted tasks awaiting review will appear here.'))
-  + `<div class="spaced">${panelBox('Recently Verified', 'Latest approved and rejected submissions.', taskTableHtml(recent, { showDept: user.role === 'admin_board', showMember: true, user }))}</div>`;
+  }).join('')}</div>` : emptyBox('Queue clear', 'Submitted tasks awaiting review will appear here.'))
+  + `<div class="spaced">${panelBox('Recently Verified', '', taskTableHtml(recent, { showDept: user.role === 'admin_board', showMember: true, user }))}</div>`;
 }
 function renderWeeklyPage({ user, data, state }) {
   const availableWeeks = listAvailableWeeks(data.tasks, data.scoreRecords);
@@ -2232,14 +2205,14 @@ function renderWeeklyPage({ user, data, state }) {
   const deptFilter = user.role === 'admin_board' ? (state.dept || 'all') : 'all';
   const filteredMembers = deptFilter === 'all' ? data.members : data.members.filter(m => m.departmentId === deptFilter);
   const rows = computeWeeklyContributions({ members: filteredMembers, departments: data.departments, tasks: data.tasks, scoreRecords: data.scoreRecords, weekKey: currentWeek });
-  const bounds = currentWeek === 'all' ? { label: 'All recorded weeks' } : weekBounds(currentWeek);
+  const bounds = currentWeek === 'all' ? { label: 'All weeks' } : weekBounds(currentWeek);
 
   return `<div class="page-heading">
-    <div><h1>Weekly Contribution Records</h1><p>${esc(currentWeek === 'all' ? 'Cumulative' : `${currentWeek} (${bounds.label})`)} · Observational summary of tasks &amp; manual points/strikes.</p></div>
+    <div><h1>Weekly</h1><p>${esc(currentWeek === 'all' ? 'All recorded weeks' : `${currentWeek} (${bounds.label})`)}</p></div>
     <div class="heading-actions">${user.role === 'admin_board' ? `<button type="button" class="btn" data-export="weekly-csv">${icon('export-download', 'sm')} CSV</button><button type="button" class="btn primary" data-export="weekly-json">${icon('export-download', 'sm')} JSON</button>` : ''}</div>
   </div>`
   + `<div class="filter-row">${weekSelectorHtml(availableWeeks, currentWeek)}${user.role === 'admin_board' ? `<select id="dept-filter" aria-label="Filter weekly records by department"><option value="all">All departments</option>${data.departments.map(d => `<option value="${esc(d.id)}" ${deptFilter === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>`
-  + panelBox('Weekly Breakdown', `${rows.length} member(s)`, `<div class="table-wrap"><table class="table">
+  + panelBox('Breakdown', `${rows.length} member(s)`, `<div class="table-wrap"><table class="table">
     <thead><tr><th>MEMBER</th>${user.role === 'admin_board' ? '<th>DEPARTMENT</th>' : ''}<th>ASSIGNED</th><th>SUBMITTED</th><th>APPROVED</th><th>ON-TIME</th><th>REJECTED</th><th>OVERDUE</th><th>WEEK PTS</th><th>STRIKES</th><th>STATUS</th></tr></thead>
     <tbody>${rows.map(r => `<tr>
       <td><strong>${esc(r.memberName)}</strong><small>${esc(ROLE_LABELS[r.role] || r.role)}</small></td>
@@ -2260,24 +2233,24 @@ function renderMyScoresPage({ data }) {
   const me = data.members[0];
   const records = [...data.scoreRecords].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   return `<div class="page-heading">
-    <div><h1>My Points &amp; Strike Record</h1><p>Read-only audit log · Members cannot alter their own points or strikes.</p></div>
+    <div><h1>Points &amp; Strikes</h1></div>
   </div>`
   + `<div class="stats">
-    ${statCard('Total Points', `${Number(me?.points || 0)} pts`, 'Awarded manually by Board / Dept Head', 'points-star', 'positive')}
-    ${statCard('Active Strikes', Number(me?.strikes || 0), Number(me?.strikes || 0) ? 'Speak with your Dept Head to resolve' : 'Clean diplomatic record', 'strike-warning', Number(me?.strikes || 0) ? 'danger' : 'positive')}
-    ${statCard('Log Entries', records.length, 'Immutable history', 'evidence-file')}
+    ${statCard('Points', `${Number(me?.points || 0)} pts`, 'Current total', 'points-star', 'positive')}
+    ${statCard('Active strikes', Number(me?.strikes || 0), Number(me?.strikes || 0) ? 'Speak with your Dept Head' : 'Clean standing', 'strike-warning', Number(me?.strikes || 0) ? 'danger' : 'positive')}
+    ${statCard('History', records.length, 'Recorded entries', 'evidence-file')}
     ${statCard('Department', data.departments[0]?.name || '—', me?.title || 'Member', 'departments')}
   </div>`
-  + panelBox('Score & Strike Audit History', `${records.length} entry/entries`, scoreLedgerHtml(records, data.departments, { showMember: false }));
+  + panelBox('History', `${records.length} entry/entries`, scoreLedgerHtml(records, data.departments, { showMember: false }));
 }
 function renderMembersPage({ user, data }) {
   const deptMap = new Map(data.departments.map(d => [d.id, d.name]));
   return `<div class="page-heading">
-    <div><h1>Club Members &amp; Accounts</h1><p>Manage identifiable member logins, department assignments, and club roles.</p></div>
-    <div class="heading-actions"><button type="button" class="btn primary" data-action="new-member">${icon('add-plus', 'sm')} Add Member Account</button></div>
+    <div><h1>Members</h1></div>
+    <div class="heading-actions"><button type="button" class="btn primary" data-action="new-member">${icon('add-plus', 'sm')} Add Member</button></div>
   </div>`
-  + panelBox('APU MUN Roster', `${data.members.length} account(s)`, `<div class="table-wrap"><table class="table">
-    <thead><tr><th>MEMBER</th><th>UNIQUE ID &amp; LOGIN</th><th>ROLE</th><th>DEPARTMENT</th><th>POINTS / STRIKES</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+  + panelBox('Roster', `${data.members.length} account(s)`, `<div class="table-wrap"><table class="table">
+    <thead><tr><th>MEMBER</th><th>ID &amp; LOGIN</th><th>ROLE</th><th>DEPARTMENT</th><th>POINTS / STRIKES</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
     <tbody>${data.members.map(m => {
       const canScore = canScoreMember(user, m);
       return `<tr>
@@ -2296,44 +2269,38 @@ function renderMembersPage({ user, data }) {
     }).join('')}</tbody>
   </table></div>`);
 }
-function renderExportsPage({ user, data, state }) {
-  const isBoard = user.role === 'admin_board';
-  const scopeText = isBoard ? 'All Departments (Full Club Database)' : `${data.departments[0]?.name || 'Department'} Only`;
+function renderExportsPage({ data, state }) {
   const availableWeeks = listAvailableWeeks(data.tasks, data.scoreRecords);
   const currentWeek = state.week || availableWeeks[0] || isoWeekKey(today());
 
   return `<div class="page-heading">
-    <div><h1>Export Scoreboards &amp; Databases</h1><p>Scope: <b>${esc(scopeText)}</b> · Export clean CSV spreadsheets, structured JSON databases, or multi-sheet Excel workbooks.</p></div>
+    <div><h1>Exports</h1></div>
   </div>`
   + `<div class="filter-row">${weekSelectorHtml(availableWeeks, currentWeek)}</div>`
   + `<div class="card-grid">
     <article class="dept-card gold">
-      <div class="inline-actions">${pngBadge('btn-scoreboard', 'lg')}<h3>Scoreboard Export</h3></div>
-      <p class="small muted">Ranked members with points, strikes, approved task counts, and standing.</p>
+      <div class="inline-actions">${pngBadge('btn-scoreboard', 'lg')}<h3>Scoreboard</h3></div>
       <div class="card-actions">
-        <button type="button" class="btn primary" data-export="scoreboard-csv">${icon('export-download', 'sm')} Scoreboard CSV</button>
-        <button type="button" class="btn" data-export="scoreboard-json">${icon('export-download', 'sm')} Scoreboard JSON</button>
+        <button type="button" class="btn primary" data-export="scoreboard-csv">${icon('export-download', 'sm')} CSV</button>
+        <button type="button" class="btn" data-export="scoreboard-json">${icon('export-download', 'sm')} JSON</button>
       </div>
     </article>
     <article class="dept-card navy">
-      <div class="inline-actions">${pngBadge('btn-export', 'lg')}<h3>Complete Database Backup</h3></div>
-      <p class="small muted">All visible departments, members, tasks, evidence links, score ledger, and weekly records.</p>
+      <div class="inline-actions">${pngBadge('btn-export', 'lg')}<h3>Full Club Backup</h3></div>
       <div class="card-actions">
-        <button type="button" class="btn primary" data-export="database-json">${icon('export-download', 'sm')} Full Database JSON</button>
+        <button type="button" class="btn primary" data-export="database-json">${icon('export-download', 'sm')} JSON</button>
         <button type="button" class="btn" data-export="workbook-xlsx">${icon('export-download', 'sm')} Excel (.xlsx)</button>
       </div>
     </article>
     <article class="dept-card">
-      <div class="inline-actions">${icon('tasks-gavel', 'lg')}<h3>Tasks &amp; Verification Log</h3></div>
-      <p class="small muted">${data.tasks.length} task(s) with descriptions, deadlines, statuses, links, files, and verifier feedback.</p>
+      <div class="inline-actions">${icon('tasks-gavel', 'lg')}<h3>Tasks (${data.tasks.length})</h3></div>
       <div class="card-actions">
-        <button type="button" class="btn" data-export="tasks-csv">Tasks CSV</button>
-        <button type="button" class="btn" data-export="tasks-json">Tasks JSON</button>
+        <button type="button" class="btn" data-export="tasks-csv">CSV</button>
+        <button type="button" class="btn" data-export="tasks-json">JSON</button>
       </div>
     </article>
     <article class="dept-card teal">
-      <div class="inline-actions">${icon('weekly-calendar', 'lg')}<h3>Weekly &amp; Score Ledger</h3></div>
-      <p class="small muted">Weekly contribution breakdown (${esc(currentWeek)}) and ${data.scoreRecords.length} manual score/strike record(s).</p>
+      <div class="inline-actions">${icon('weekly-calendar', 'lg')}<h3>Weekly &amp; Ledger</h3></div>
       <div class="card-actions">
         <button type="button" class="btn" data-export="weekly-csv">Weekly CSV</button>
         <button type="button" class="btn" data-export="weekly-json">Weekly JSON</button>
@@ -2392,7 +2359,7 @@ function renderTaskModal({ task, user, data }) {
     html += `<div class="callout error-box"><strong>Returned by ${esc(task.verifiedByName || 'Reviewer')}:</strong> ${esc(task.verificationComment)}</div>`;
   }
   if (task.status === 'approved') {
-    html += `<div class="callout"><strong>Verified &amp; Approved by ${esc(task.verifiedByName || 'Reviewer')}</strong>${task.verificationComment ? `: ${esc(task.verificationComment)}` : '.'} <br><small class="muted">Points are manual-only — use "Give Points" above if awarding completion points.</small></div>`;
+    html += `<div class="callout"><strong>Approved by ${esc(task.verifiedByName || 'Reviewer')}</strong>${task.verificationComment ? `: ${esc(task.verificationComment)}` : ''}</div>`;
   }
 
   if (linksHtml || filesHtml || task.submissionNotes) {
@@ -2424,18 +2391,17 @@ function renderTaskModal({ task, user, data }) {
 
   if (canVerify) {
     html += `<form data-form="verify-task" data-id="${esc(task.id)}" class="spaced" novalidate>
-      <h3>Department-Head Verification</h3>
-      <p class="small muted">Approving or rejecting updates task status only. Award points or strikes manually afterward.</p>
-      <label class="field spaced">Verification feedback (required when rejecting)<textarea name="comment" maxlength="5000" placeholder="Provide approval notes or clear revision instructions…"></textarea></label>
+      <h3>Verification</h3>
+      <label class="field">Feedback (required when rejecting)<textarea name="comment" maxlength="5000" placeholder="Notes or revision instructions…"></textarea></label>
       <p class="form-error" role="alert"></p>
       <div class="modal-footer">
         <button class="btn spacer" type="button" data-action="close">Close</button>
         <button class="btn danger-outline" type="submit" name="decision" value="rejected">${icon('reject-cross', 'sm')} Reject</button>
-        <button class="btn primary" type="submit" name="decision" value="approved">${icon('approve-check', 'sm')} Approve Submission</button>
+        <button class="btn primary" type="submit" name="decision" value="approved">${icon('approve-check', 'sm')} Approve</button>
       </div>
     </form>`;
   } else if (task.status === 'submitted' && isAssignee) {
-    html += `<p class="small muted spaced">Awaiting verification (self-verification is restricted).</p>`;
+    html += `<p class="small muted spaced">Awaiting verification.</p>`;
   }
 
   if (task.history?.length) {
@@ -2517,7 +2483,6 @@ function renderScoreModal({ type, user, data, memberId = '', taskRef = '', retur
     : data.tasks;
 
   return `<form data-form="score-record" data-type="${esc(type)}" data-return-task="${esc(returnTaskId)}" novalidate>
-    <div class="callout gold-box">Manual entry only — points and strikes are never triggered automatically.</div>
     <label class="field">Member<select name="memberId" id="score-member-select" required><option value="">Choose member</option>${eligible.map(m => `<option value="${esc(m.id)}" data-strikes="${Number(m.strikes || 0)}" ${m.id === memberId ? 'selected' : ''}>${esc(m.name)} (${Number(m.points || 0)} pts · ${Number(m.strikes || 0)} strike${Number(m.strikes || 0) === 1 ? '' : 's'})</option>`).join('')}</select></label>
     ${isStrike ? `<div class="form-grid">
       <label class="field">Action<select name="delta" id="score-strike-delta"><option value="1">Issue Strike (+1)</option><option value="-1" ${selectedMember && memberStrikes === 0 ? 'disabled' : ''}>Clear Strike (-1)</option></select></label>
@@ -2594,9 +2559,8 @@ function renderMemberModal({ data, member = null }) {
       <label class="field">Badge colour<select name="color">${DEPT_COLORS.map(c => `<option value="${c}" ${(member?.color || 'blue') === c ? 'selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}</select></label>
       <label class="field">Status<select name="active"><option value="true" ${member?.active !== false ? 'selected' : ''}>Active</option><option value="false" ${member?.active === false ? 'selected' : ''}>Inactive</option></select></label>
     </div>
-    <p class="small muted">A unique Member ID (e.g. APUMUN-XXXXXX) is generated automatically. Points &amp; strikes are adjusted manually from the Scoreboard.</p>
     <p class="form-error" role="alert"></p>
-    <div class="modal-footer"><button class="btn" type="button" data-action="close">Cancel</button><button class="btn primary" type="submit">${member ? 'Save Member' : 'Create Member &amp; Login'}</button></div>
+    <div class="modal-footer"><button class="btn" type="button" data-action="close">Cancel</button><button class="btn primary" type="submit">${member ? 'Save Member' : 'Create Member'}</button></div>
   </form>`;
 }
 function renderMemberCreatedModal({ id, name, loginId, email, password, role, departmentName }) {
@@ -2657,17 +2621,17 @@ const ROUTE_ACCESS = {
 };
 
 const ROUTE_TITLES = {
-  dashboard: 'Dashboard',
+  dashboard: 'Overview',
   departments: 'Departments',
   scoreboard: 'Scoreboard',
-  verify: 'Verification Queue',
+  verify: 'Verification',
   tasks: 'Tasks',
-  weekly: 'Weekly Contributions',
-  'my-scores': 'My Points & Strikes',
-  members: 'Members & Roles',
-  exports: 'Export CSV / JSON',
-  customisation: 'Appearance & Theme',
-  setup: 'Club & Supabase Settings'
+  weekly: 'Weekly',
+  'my-scores': 'Points & Strikes',
+  members: 'Members',
+  exports: 'Exports',
+  customisation: 'Appearance',
+  setup: 'Settings'
 };
 
 function canAccessRoute(route) {
@@ -2689,9 +2653,9 @@ function friendlyError(err) {
   if (/user is banned/i.test(msg)) return 'This member account has been deactivated by Admin / Board.';
   if (/user already registered|already exists/i.test(msg)) return 'That login username or email is already registered.';
   if (/email not confirmed/i.test(msg)) return 'Email not confirmed. Ask Admin / Board to confirm or reset your account.';
-  if (/provider is not enabled/i.test(msg)) return 'Google Sign-In is disabled in Supabase. Sign in with your club email/username and password.';
+  if (/provider is not enabled/i.test(msg)) return 'Google Sign-In is not enabled. Sign in with your username or email and password.';
   if (/row-level security|permission denied/i.test(msg)) return 'Access restricted: your role or department cannot perform this action.';
-  if (/failed to fetch|networkerror/i.test(msg)) return 'Could not reach the Supabase database. Check your internet connection and try again.';
+  if (/failed to fetch|networkerror/i.test(msg)) return 'Could not connect. Check your internet connection and try again.';
   return msg || 'Something went wrong. Please try again.';
 }
 
@@ -2771,11 +2735,11 @@ async function connectSupabase() {
   state.user = null;
   state.data = null;
   state.error = '';
-  renderLoading('Connecting to APU MUN Supabase database…');
+  renderLoading('Connecting…');
 
   if (!isSupabaseConfigured(settings)) {
     state.ready = true;
-    state.bootError = 'Supabase is not configured in supabase-config.js.';
+    state.bootError = 'Database configuration is missing.';
     render();
     return;
   }
@@ -2800,92 +2764,68 @@ async function connectSupabase() {
   }
 }
 
-function renderLoading(text = 'Connecting to APU MUN Club workspace…') {
+function renderLoading(text = 'Loading…') {
   appEl.innerHTML = `<div class="loading"><img class="loading-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}"><p>${esc(text)}</p></div>`;
 }
 
 function renderBootError() {
-  appEl.innerHTML = `<div class="login-shell">
-    <section class="login-brand">
-      <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)} Crest">
-      <span class="eyebrow">${esc(CLUB_SHORT)} DATABASE CONNECTION</span>
-      <h1>${esc(CLUB_NAME)}</h1>
-      <p>Unable to reach your Supabase database right now. Verify your internet connection or check that your Supabase project is active (not paused).</p>
-    </section>
-    <section class="login-form">
-      <div class="login-topbar">${darkToggleButtonHtml()}</div>
-      <div class="login-card">
-        <h2>Database Connection Error</h2>
-        <div class="callout error-box">${esc(state.bootError)}</div>
-        <button class="btn primary wide spaced" type="button" data-action="retry-connect">Retry Connection</button>
+  appEl.innerHTML = `<div class="login-page">
+    <div class="login-topbar">${darkToggleButtonHtml()}</div>
+    <div class="login-card">
+      <div class="login-header">
+        <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}">
+        <h1>Connection Unavailable</h1>
+        <p>Unable to reach the club database right now.</p>
       </div>
-    </section>
+      <div class="callout error-box">${esc(state.bootError)}</div>
+      <button class="btn primary wide spaced" type="button" data-action="retry-connect">Try Again</button>
+    </div>
   </div>`;
 }
 
 function renderLogin() {
   const errHtml = state.error ? `<p class="form-error" role="alert">${esc(state.error)}</p>` : '';
   const showGoogle = Boolean(store?.isGoogleEnabled?.());
-  const dbOnline = store?.capabilities?.reachable !== false;
-  appEl.innerHTML = `<div class="login-shell">
-    <section class="login-brand">
-      <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)} Crest">
-      <span class="eyebrow">DIPLOMACY · ACCOUNTABILITY · EXCELLENCE</span>
-      <h1>${esc(CLUB_NAME)}</h1>
-      <p>Centralized operations tracker for Secretariat &amp; Board leadership, isolated department heads, task verification, manual points &amp; strikes, and CSV/JSON scoreboard exports.</p>
-      <div class="login-pillars">
-        <span>Admin / Board Oversight</span>
-        <span>Department Isolation</span>
-        <span>Manual Points &amp; Strikes</span>
-        <span>CSV &amp; JSON Exports</span>
+  appEl.innerHTML = `<div class="login-page">
+    <div class="login-topbar">${darkToggleButtonHtml()}</div>
+    <div class="login-card">
+      <div class="login-header">
+        <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}">
+        <h1>${esc(CLUB_SHORT)} Club</h1>
+        <p>Sign in to continue</p>
       </div>
-    </section>
-    <section class="login-form">
-      <div class="login-topbar">${darkToggleButtonHtml()}</div>
-      <div class="login-card">
-        <h2>Sign in to APU MUN</h2>
-        <p>Sign in with the email or club username and password assigned by your Secretariat Admin / Board.</p>
-        <form data-form="auth" novalidate>
-          <label class="field">Club username or email<input name="login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. member@apu.edu.my or chloe.fin"></label>
-          <label class="field">Password<input name="password" type="password" required autocomplete="current-password" placeholder="Enter your password"></label>
-          ${errHtml}
-          <button class="btn primary wide" type="submit">${icon('lock-shield', 'sm')} Sign In</button>
-        </form>
-        ${showGoogle ? `<div class="auth-divider">OR</div>
-        <button class="btn wide" type="button" data-action="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-6-2.2-7-5.1H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5 14.2c-.3-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l3.9-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l3.9 3.1c1-2.9 3.8-5 7-5z"/></svg> Continue with Google</button>` : ''}
-        <div class="inline-actions spaced" style="justify-content:space-between">
-          <span class="mode-label"><i class="sync-dot" style="${dbOnline ? '' : 'background:var(--amber)'}"></i> ${dbOnline ? 'Supabase Connected' : 'Checking Database'}</span>
-          <span class="small muted">Need access? Contact Secretariat</span>
-        </div>
-      </div>
-    </section>
+      <form data-form="auth" novalidate>
+        <label class="field">Username or email<input name="login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@apu.edu.my"></label>
+        <label class="field">Password<input name="password" type="password" required autocomplete="current-password" placeholder="Password"></label>
+        ${errHtml}
+        <button class="btn primary wide spaced" type="submit">Sign In</button>
+      </form>
+      ${showGoogle ? `<div class="auth-divider">or</div>
+      <button class="btn wide" type="button" data-action="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-6-2.2-7-5.1H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5 14.2c-.3-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l3.9-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l3.9 3.1c1-2.9 3.8-5 7-5z"/></svg> Continue with Google</button>` : ''}
+      <p class="login-foot">Need an account? Contact the Secretariat.</p>
+    </div>
   </div>`;
 }
 
 function renderBlockedAccount() {
-  appEl.innerHTML = `<div class="login-shell">
-    <section class="login-brand">
-      <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)} Crest">
-      <span class="eyebrow">${esc(CLUB_SHORT)} ACCESS CONTROL</span>
-      <h1>Account Not Yet Assigned</h1>
-      <p>Your login succeeded, but your account is not linked to an active APU MUN role yet. If this is a brand-new database, you can claim the first Admin / Board seat below.</p>
-    </section>
-    <section class="login-form">
-      <div class="login-topbar">${darkToggleButtonHtml()}</div>
-      <div class="login-card">
-        <h2>Secretariat Setup or Approval</h2>
-        <p>Signed in as <b>${esc(state.user?.email || '')}</b></p>
-        <form data-form="bootstrap-admin" class="stack spaced" novalidate>
-          <label class="field">Your Full Name (first-time setup only)<input name="name" type="text" value="${esc(state.user?.name || '')}" maxlength="100" placeholder="e.g. Inderbir Singh"></label>
-          <p class="form-error" role="alert"></p>
-          <button class="btn primary wide" type="submit">Claim First Admin / Board Seat</button>
-        </form>
-        <p class="small muted spaced">If your club is already initialized, ask an Admin / Board member to register or reactivate your account under Members &amp; Roles.</p>
-        <div class="modal-footer">
-          <button class="btn danger-outline wide" type="button" data-action="logout">Sign Out</button>
-        </div>
+  appEl.innerHTML = `<div class="login-page">
+    <div class="login-topbar">${darkToggleButtonHtml()}</div>
+    <div class="login-card">
+      <div class="login-header">
+        <img class="login-crest" src="./assets/logos/apu-mun-crest.png" alt="${esc(CLUB_NAME)}">
+        <h1>Access Pending</h1>
+        <p>Signed in as ${esc(state.user?.email || '')}</p>
       </div>
-    </section>
+      <form data-form="bootstrap-admin" class="stack" novalidate>
+        <label class="field">Full name (first-time setup only)<input name="name" type="text" value="${esc(state.user?.name || '')}" maxlength="100" placeholder="Your full name"></label>
+        <p class="form-error" role="alert"></p>
+        <button class="btn primary wide" type="submit">Claim First Admin Seat</button>
+      </form>
+      <p class="login-foot">Already set up? Ask the Secretariat to activate your account.</p>
+      <div class="modal-footer">
+        <button class="btn danger-outline wide" type="button" data-action="logout">Sign Out</button>
+      </div>
+    </div>
   </div>`;
 }
 
@@ -2895,11 +2835,11 @@ function renderCustomisationPage() {
   const isDark = resolvedColorMode(activeModePref) === 'dark';
 
   return `<div class="page-heading">
-    <div><h1>Appearance &amp; MUN Themes</h1><p>Switch between Light and Dark mode and select your personal diplomatic chamber palette.</p></div>
+    <div><h1>Appearance</h1></div>
   </div>
   <section class="panel">
     <div class="panel-head">
-      <div><h2>Color Mode (Light / Dark)</h2><p>Applies across all dashboards, modals, tables, and diplomatic palettes.</p></div>
+      <div><h2>Mode</h2></div>
       <div class="mode-segmented" role="group" aria-label="Color mode">
         <button type="button" data-color-mode-pref="light" aria-pressed="${activeModePref === 'light' ? 'true' : 'false'}">${icon('sun-light', 'sm')} Light</button>
         <button type="button" data-color-mode-pref="dark" aria-pressed="${activeModePref === 'dark' ? 'true' : 'false'}">${icon('moon-dark', 'sm')} Dark</button>
@@ -2908,7 +2848,7 @@ function renderCustomisationPage() {
     </div>
   </section>
   <section class="panel spaced">
-    <div class="panel-head"><div><h2>Diplomatic Chamber Palettes</h2><p>Previewing ${isDark ? 'Dark' : 'Light'} Mode swatches · Default is UN Diplomatic Blue with Laurel Gold.</p></div></div>
+    <div class="panel-head"><div><h2>Accent</h2></div></div>
     <div class="theme-grid">${Object.entries(themes).map(([key, t]) => {
       const p = isDark ? t.darkMode : t;
       return `<button type="button" class="theme-option" data-select-theme="${esc(key)}" aria-pressed="${activeTheme === key ? 'true' : 'false'}">
@@ -2922,67 +2862,41 @@ function renderCustomisationPage() {
 
 function renderSetupPage() {
   return `<div class="page-heading">
-    <div><h1>Club &amp; Supabase Settings</h1><p>Admin / Board database configuration, password security, and quarterly resets for ${esc(CLUB_NAME)}.</p></div>
+    <div><h1>Settings</h1></div>
   </div>
   <div class="two-col">
-    <section class="panel"><div class="panel-head"><div><h2>Supabase Database Connection</h2><p>Connected live to Supabase PostgreSQL + Auth + Storage + Realtime.</p></div></div>
-    <div class="panel-body stack">
-      <div class="callout"><strong>Backend:</strong> Supabase PostgreSQL<br><strong>Project URL:</strong> ${esc(settings.supabaseUrl)}<br><strong>Status:</strong> Connected Live</div>
+    <section class="panel"><div class="panel-head"><div><h2>Change Password</h2></div></div>
+    <div class="panel-body">
       <form data-form="changepass" novalidate>
-        <h3>Change Your Password</h3>
         <label class="field">New password (min 8 characters)<input name="password" type="password" required minlength="8" maxlength="64" autocomplete="new-password"></label>
         <p class="form-error" role="alert"></p>
         <p class="form-message"></p>
         <button class="btn primary" type="submit">${icon('lock-shield', 'sm')} Update Password</button>
       </form>
     </div></section>
-    <section class="panel"><div class="panel-head"><div><h2>Quarterly Archive &amp; Reset</h2><p>Export your full JSON/CSV archive first, then reset tasks, points, or strikes for the new quarter.</p></div></div>
+    <section class="panel"><div class="panel-head"><div><h2>Quarterly Reset</h2><p>Back up records before resetting for a new quarter.</p></div></div>
     <div class="panel-body stack">
       <div class="inline-actions">
-        <button type="button" class="btn" data-export="database-json">${icon('export-download', 'sm')} 1. Download Full JSON Backup</button>
+        <button type="button" class="btn" data-export="database-json">${icon('export-download', 'sm')} Download Backup</button>
         <button type="button" class="btn" data-export="scoreboard-csv">${icon('export-download', 'sm')} Scoreboard CSV</button>
       </div>
       <form data-form="quarterly-reset" novalidate>
         <div class="checklist">
-          <label><input type="checkbox" name="clearTasks" checked> Clear all tasks</label>
-          <label><input type="checkbox" name="resetPoints" checked> Reset all points to 0</label>
-          <label><input type="checkbox" name="resetStrikes" checked> Clear all strikes to 0</label>
+          <label><input type="checkbox" name="clearTasks" checked> Clear tasks</label>
+          <label><input type="checkbox" name="resetPoints" checked> Reset points</label>
+          <label><input type="checkbox" name="resetStrikes" checked> Clear strikes</label>
         </div>
-        <label class="field spaced">Type <b>RESET</b> to confirm quarterly reset<input name="confirmText" type="text" required placeholder="Type RESET"></label>
+        <label class="field spaced">Type <b>RESET</b> to confirm<input name="confirmText" type="text" required placeholder="RESET"></label>
         <p class="form-error" role="alert"></p>
-        <button class="btn danger" type="submit">${icon('trash-remove', 'sm')} 2. Run Quarterly Reset</button>
+        <button class="btn danger" type="submit">${icon('trash-remove', 'sm')} Run Quarterly Reset</button>
       </form>
     </div></section>
-  </div>
-  <section class="panel spaced"><div class="panel-head"><div><h2>Hierarchy &amp; Row-Level Security Rules</h2><p>Enforced in UI, PostgreSQL RLS policies, BEFORE UPDATE triggers, and Edge Function authorization.</p></div></div>
-    <div class="panel-body stack small">
-      <p><b>1. Admin / Board:</b> Full club visibility across all departments, create/remove departments, full scoreboard, manual points &amp; strikes, create/reset member logins with unique IDs &amp; passwords, quarterly resets, and full CSV/JSON exports.</p>
-      <p><b>2. Department Heads:</b> Strictly isolated to their own department (cannot view or edit any other department). View department scoreboard, assign tasks, verify evidence, and manually award points or issue strikes.</p>
-      <p><b>3. Normal Members:</b> View only tasks assigned to them, update task status with evidence links/files, and view their read-only weekly record and points/strikes history.</p>
-      <div class="callout gold-box"><strong>Manual Scoring Policy:</strong> No automatic points or automatic strikes exist anywhere in the system. Every point or strike entry requires explicit manual action with a reason.</div>
-    </div>
-  </section>`;
-}
-
-function scopeBoxCopy() {
-  if (state.user.role === 'admin_board') {
-    return {
-      title: 'Admin / Board Scope',
-      text: 'Full access to all departments, full scoreboard, department management, manual scoring, and exports.'
-    };
-  }
-  if (state.user.role === 'dept_head') {
-    return null;
-  }
-  return {
-    title: 'Member Scope',
-    text: 'View and update your assigned tasks only. Points and strikes are read-only.'
-  };
+  </div>`;
 }
 
 function renderActivePage() {
   if (!state.data) {
-    return `<div class="empty">${icon('globe-dashboard', 'lg')}<h3>Loading ${esc(CLUB_SHORT)} records…</h3><p>Synchronizing your scoped workspace from Supabase.</p></div>`;
+    return `<div class="empty">${icon('globe-dashboard', 'lg')}<h3>Loading…</h3></div>`;
   }
   const ctx = { user: state.user, data: state.data, state };
   switch (state.route) {
@@ -3032,7 +2946,6 @@ function render() {
     myActive: (state.data?.tasks || []).filter(t => ['not_started', 'in_progress', 'rejected'].includes(t.status)).length
   };
   const navItems = navItemsForRole(state.user.role, counts);
-  const scopeInfo = scopeBoxCopy();
   const myDeptName = state.user.role === 'admin_board'
     ? 'All Departments'
     : (state.data?.departments?.[0]?.name || 'Department');
@@ -3056,14 +2969,10 @@ function render() {
       </nav>
       <div class="nav-label spaced">Preferences</div>
       <nav class="nav" aria-label="Settings navigation">
-        <button type="button" data-nav="customisation" class="${state.route === 'customisation' ? 'active' : ''}">${icon('theme-palette')}<span>Appearance &amp; Theme</span></button>
-        ${state.user.role === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Club Settings</span></button>` : ''}
+        <button type="button" data-nav="customisation" class="${state.route === 'customisation' ? 'active' : ''}">${icon('theme-palette')}<span>Appearance</span></button>
+        ${state.user.role === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Settings</span></button>` : ''}
       </nav>
       <div class="sidebar-bottom">
-        ${scopeInfo ? `<div class="sidebar-scope">
-          <h4>${icon('lock-shield', 'sm')} ${esc(scopeInfo.title)}</h4>
-          <p>${esc(scopeInfo.text)}</p>
-        </div>` : ''}
         <div class="account">
           <div class="avatar ${state.user.role === 'admin_board' ? 'navy' : (state.user.role === 'dept_head' ? 'gold' : '')}">${esc(initials(state.user.name))}</div>
           <div style="min-width:0">
@@ -3078,20 +2987,18 @@ function render() {
       <header class="topbar">
         <div class="inline-actions">
           <button class="icon-btn menu-btn" type="button" data-action="menu" aria-label="Toggle menu">${icon('menu', 'sm')}</button>
-          <div class="breadcrumb"><span>${esc(CLUB_SHORT)}</span><span>/</span><b>${esc(ROUTE_TITLES[state.route] || 'Dashboard')}</b></div>
+          <div class="breadcrumb"><span>${esc(CLUB_SHORT)}</span><span>/</span><b>${esc(ROUTE_TITLES[state.route] || 'Overview')}</b></div>
         </div>
         <div class="top-actions">
           <label class="search">${icon('search', 'sm')}<input type="search" id="global-search" placeholder="Search tasks…" value="${esc(state.search)}"><kbd>/</kbd></label>
           ${darkToggleButtonHtml()}
-          <span class="mode-label"><i class="sync-dot"></i> Live</span>
         </div>
       </header>
       <main id="main" class="main">
         ${state.error ? `<div class="view-alert" role="alert">${esc(state.error)}</div>` : ''}
         ${renderActivePage()}
         <footer class="footer">
-          <span>${esc(CLUB_NAME)} · Operations, Task Verification &amp; Scoreboard System</span>
-          <span>${roleBadge(state.user.role)} · Manual Scoring Enforced</span>
+          <span>${esc(CLUB_NAME)}</span>
         </footer>
       </main>
     </div>
