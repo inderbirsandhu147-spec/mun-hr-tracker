@@ -1,0 +1,12 @@
+{
+  "name": "apu-mun-club-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Asia Pacific University MUN Club — Secretariat, Department Operations, Tasks & Scoreboard Tracker",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build-bundle.mjs",
+    "test": "node --test tests/mun-workflow.test.js tests/export.test.js tests/redteam-ui.test.js tests/supabase-adapter.test.js"
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1D5B9B">
+  <meta name="description" content="Asia Pacific University MUN Club — Secretariat, Department Operations, Tasks & Scoreboard Tracker.">
+  <title>APU MUN Club — Operations &amp; Scoreboard Tracker</title>
+  <link rel="icon" href="./assets/logos/apu-mun-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    // Apply saved Dark / Light preference before first paint to prevent white flash
+    (function () {
+      try {
+        var pref = localStorage.getItem('apu-mun-mode:global') || 'light';
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="app">
+    <div class="loading">
+      <img class="loading-crest" src="./assets/logos/apu-mun-crest.png" alt="Asia Pacific University MUN Club">
+      <p>Connecting to APU MUN Club workspace…</p>
+    </div>
+  </div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>This APU MUN Club web application requires JavaScript. Please enable JavaScript in your browser.</noscript>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script>
+    // Use native ES modules over HTTP/HTTPS (GitHub Pages / local server); classic bundle over file://
+    (function () {
+      var s = document.createElement('script');
+      if (window.location.protocol === 'file:') {
+        s.src = './js/app.bundle.js';
+        s.defer = true;
+      } else {
+        s.type = 'module';
+        s.src = './js/app.js';
+      }
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

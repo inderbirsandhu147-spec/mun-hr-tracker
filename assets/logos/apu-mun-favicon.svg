@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>APU MUN</title>
+  <rect width="64" height="64" rx="16" fill="#123C69"/>
+  <circle cx="32" cy="29" r="16" fill="#1D5B9B" stroke="#E8F1FA" stroke-width="2"/>
+  <circle cx="32" cy="29" r="8" stroke="#E8F1FA" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="16" y1="29" x2="48" y2="29" stroke="#E8F1FA" stroke-width="1.6"/>
+  <line x1="32" y1="13" x2="32" y2="45" stroke="#E8F1FA" stroke-width="1.6"/>
+  <path d="M14 40 C17 50, 25 54, 32 55 C39 54, 47 50, 50 40" stroke="#E0B654" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="8" r="2.8" fill="#E0B654"/>
+</svg>
