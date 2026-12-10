@@ -1,5 +1,5 @@
 import { settings } from '../supabase-config.js';
-import { CLUB_NAME, CLUB_SHORT, ROLE_LABELS, toLoginEmail, shownId, today, isoWeekKey, listAvailableWeeks, computeScoreboard, computeWeeklyContributions } from './domain.js';
+import { CLUB_NAME, CLUB_SHORT, ROLE_LABELS, toLoginEmail, shownId, today, isoWeekKey, listAvailableWeeks, computeScoreboard, computeWeeklyContributions, scopeDataForView } from './domain.js';
 import { createSupabaseStore, isSupabaseConfigured } from './supabase.js';
 import { themes, readTheme, readColorMode, resolvedColorMode, applyTheme, saveTheme, saveColorMode, toggleColorMode } from './themes.js';
 import { buildScoreboardExport, buildTasksExport, buildScoreLedgerExport, buildWeeklyExport, buildDepartmentsExport, buildDatabaseJson, buildScoreboardJson, buildFullWorkbookSheets, downloadCSV, downloadJSON, downloadXlsx } from './export.js';
@@ -19,6 +19,8 @@ const state = {
   user: null,
   data: null,
   route: 'dashboard',
+  viewMode: 'board',
+  headDeptId: '',
   dept: 'all',
   status: 'all',
   week: '',
@@ -47,8 +49,12 @@ const ROUTE_TITLES = {
   setup: 'Settings'
 };
 
-function canAccessRoute(route) {
-  const allowed = ROUTE_ACCESS[state.user?.role] || [];
+function getViewContext() {
+  return scopeDataForView(state.user, state.data, state.viewMode, state.headDeptId);
+}
+
+function canAccessRoute(route, role = getViewContext().effectiveUser?.role) {
+  const allowed = ROUTE_ACCESS[role] || [];
   return allowed.includes(route);
 }
 
@@ -115,6 +121,8 @@ function subscribeUser(user) {
   state.bootError = '';
   state.user = user;
   state.data = null;
+  state.viewMode = 'board';
+  state.headDeptId = '';
   state.error = '';
   state.menuOpen = false;
   applyTheme(user);
@@ -307,15 +315,34 @@ function renderSetupPage() {
   </div>`;
 }
 
-function renderActivePage() {
-  if (!state.data) {
+function renderDynamicIsland(view) {
+  if (!view.canSwitch) return '';
+  const isHead = view.isDeptHeadView;
+  const deptLabel = view.activeDept?.code || view.activeDept?.name || 'Dept';
+  const multiDept = view.headedDepts.length > 1;
+  return `<div class="dynamic-island" role="tablist" aria-label="Switch view">
+    <button type="button" class="island-tab ${!isHead ? 'active' : ''}" data-view-mode="board" role="tab" aria-selected="${!isHead ? 'true' : 'false'}">
+      <i class="island-dot board" aria-hidden="true"></i>
+      <span>Board</span>
+    </button>
+    <button type="button" class="island-tab ${isHead ? 'active' : ''}" data-view-mode="dept_head" role="tab" aria-selected="${isHead ? 'true' : 'false'}" title="${esc(view.activeDept?.name || 'Department Head View')}">
+      <i class="island-dot head" aria-hidden="true"></i>
+      <span>Dept Head</span>
+      ${isHead && !multiDept ? `<span class="island-code">${esc(deptLabel)}</span>` : ''}
+    </button>
+    ${isHead && multiDept ? `<select id="island-dept-select" class="island-select" aria-label="Select department">${view.headedDepts.map(d => `<option value="${esc(d.id)}" ${d.id === view.activeDept?.id ? 'selected' : ''}>${esc(d.code || d.name)}</option>`).join('')}</select>` : ''}
+  </div>`;
+}
+
+function renderActivePage(view) {
+  if (!view.scopedData) {
     return `<div class="empty">${icon('globe-dashboard', 'lg')}<h3>Loading…</h3></div>`;
   }
-  const ctx = { user: state.user, data: state.data, state };
+  const ctx = { user: view.effectiveUser, data: view.scopedData, state };
   switch (state.route) {
     case 'dashboard':
-      if (state.user.role === 'admin_board') return renderAdminDashboard(ctx);
-      if (state.user.role === 'dept_head') return renderDeptHeadDashboard(ctx);
+      if (view.effectiveUser.role === 'admin_board') return renderAdminDashboard(ctx);
+      if (view.effectiveUser.role === 'dept_head') return renderDeptHeadDashboard(ctx);
       return renderMemberDashboard(ctx);
     case 'departments':
       return renderDepartmentsPage(ctx);
@@ -347,7 +374,10 @@ function render() {
   if (state.bootError) { renderBootError(); return; }
   if (!state.user) { renderLogin(); return; }
   if (state.user.role === 'unassigned') { renderBlockedAccount(); return; }
-  if (!canAccessRoute(state.route)) state.route = 'dashboard';
+
+  const view = getViewContext();
+  const effRole = view.effectiveUser.role;
+  if (!canAccessRoute(state.route, effRole)) state.route = 'dashboard';
 
   const activeEl = document.activeElement;
   const focusId = activeEl?.id && ['task-search', 'global-search'].includes(activeEl.id) ? activeEl.id : '';
@@ -355,13 +385,16 @@ function render() {
   const selEnd = focusId ? activeEl.selectionEnd : null;
 
   const counts = {
-    verifyPending: (state.data?.tasks || []).filter(t => t.status === 'submitted').length,
-    myActive: (state.data?.tasks || []).filter(t => ['not_started', 'in_progress', 'rejected'].includes(t.status)).length
+    verifyPending: (view.scopedData?.tasks || []).filter(t => t.status === 'submitted').length,
+    myActive: (view.scopedData?.tasks || []).filter(t => ['not_started', 'in_progress', 'rejected'].includes(t.status)).length
   };
-  const navItems = navItemsForRole(state.user.role, counts);
-  const myDeptName = state.user.role === 'admin_board'
+  const navItems = navItemsForRole(effRole, counts);
+  const myDeptName = effRole === 'admin_board'
     ? 'All Departments'
-    : (state.data?.departments?.[0]?.name || 'Department');
+    : (view.scopedData?.departments?.[0]?.name || 'Department');
+  const crumbRoot = view.isDeptHeadView
+    ? (view.activeDept?.code || view.activeDept?.name || CLUB_SHORT)
+    : CLUB_SHORT;
 
   appEl.innerHTML = `<div class="shell ${state.menuOpen ? 'menu-open' : ''}">
     <button class="mobile-overlay" type="button" data-action="menu" aria-label="Close navigation menu"></button>
@@ -383,14 +416,14 @@ function render() {
       <div class="nav-label spaced">Preferences</div>
       <nav class="nav" aria-label="Settings navigation">
         <button type="button" data-nav="customisation" class="${state.route === 'customisation' ? 'active' : ''}">${icon('theme-palette')}<span>Appearance</span></button>
-        ${state.user.role === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Settings</span></button>` : ''}
+        ${effRole === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Settings</span></button>` : ''}
       </nav>
       <div class="sidebar-bottom">
         <div class="account">
-          <div class="avatar ${state.user.role === 'admin_board' ? 'navy' : (state.user.role === 'dept_head' ? 'gold' : '')}">${esc(initials(state.user.name))}</div>
+          <div class="avatar ${effRole === 'admin_board' ? 'navy' : (effRole === 'dept_head' ? 'gold' : '')}">${esc(initials(state.user.name))}</div>
           <div style="min-width:0">
             <strong>${esc(state.user.name)}</strong>
-            <small>${esc(ROLE_LABELS[state.user.role] || state.user.role)} · ${esc(myDeptName)}</small>
+            <small>${esc(ROLE_LABELS[effRole] || effRole)} · ${esc(myDeptName)}</small>
           </div>
           <button class="icon-btn" type="button" data-action="logout" title="Sign out" aria-label="Sign out">${icon('logout', 'sm')}</button>
         </div>
@@ -398,10 +431,11 @@ function render() {
     </aside>
     <div class="workspace">
       <header class="topbar">
-        <div class="inline-actions">
+        <div class="topbar-left">
           <button class="icon-btn menu-btn" type="button" data-action="menu" aria-label="Toggle menu">${icon('menu', 'sm')}</button>
-          <div class="breadcrumb"><span>${esc(CLUB_SHORT)}</span><span>/</span><b>${esc(ROUTE_TITLES[state.route] || 'Overview')}</b></div>
+          <div class="breadcrumb"><span>${esc(crumbRoot)}</span><span>/</span><b>${esc(ROUTE_TITLES[state.route] || 'Overview')}</b></div>
         </div>
+        <div class="island-wrap">${renderDynamicIsland(view)}</div>
         <div class="top-actions">
           <label class="search">${icon('search', 'sm')}<input type="search" id="global-search" placeholder="Search tasks…" value="${esc(state.search)}"><kbd>/</kbd></label>
           ${darkToggleButtonHtml()}
@@ -409,7 +443,7 @@ function render() {
       </header>
       <main id="main" class="main">
         ${state.error ? `<div class="view-alert" role="alert">${esc(state.error)}</div>` : ''}
-        ${renderActivePage()}
+        ${renderActivePage(view)}
         <footer class="footer">
           <span>${esc(CLUB_NAME)}</span>
         </footer>
@@ -502,18 +536,20 @@ function handleExport(kind) {
 
 function updateAssigneeChecklist(deptId) {
   const box = document.getElementById('task-assignees-box');
-  if (!box || !state.data) return;
-  const eligible = state.data.members.filter(m => m.departmentId === deptId && m.active !== false);
+  const view = getViewContext();
+  if (!box || !view.scopedData) return;
+  const eligible = view.scopedData.members.filter(m => m.departmentId === deptId && m.active !== false);
   box.innerHTML = eligible.map(m => `<label><input type="checkbox" name="assignees" value="${esc(m.id)}"> ${esc(m.name)} (${esc(ROLE_LABELS[m.role])})</label>`).join('')
     || '<span class="small muted">No active members in this department.</span>';
 }
 
 function updateScoreModalForMember(memberId) {
-  if (!state.data) return;
-  const member = state.data.members.find(m => m.id === memberId);
+  const view = getViewContext();
+  if (!view.scopedData) return;
+  const member = view.scopedData.members.find(m => m.id === memberId);
   const taskSelect = document.getElementById('score-task-select');
   if (taskSelect) {
-    const relevant = member ? state.data.tasks.filter(t => t.assigneeId === member.id) : state.data.tasks;
+    const relevant = member ? view.scopedData.tasks.filter(t => t.assigneeId === member.id) : view.scopedData.tasks;
     taskSelect.innerHTML = `<option value="">None</option>${relevant.map(t => `<option value="${esc(t.id)}">${esc(t.title)} — ${esc(t.assigneeName)}</option>`).join('')}`;
   }
   const strikeDelta = document.getElementById('score-strike-delta');
@@ -550,6 +586,19 @@ document.addEventListener('keydown', e => {
 });
 
 document.addEventListener('click', async e => {
+  const viewModeBtn = e.target.closest('button[data-view-mode]');
+  if (viewModeBtn && state.user?.role === 'admin_board') {
+    const nextMode = viewModeBtn.dataset.viewMode === 'dept_head' ? 'dept_head' : 'board';
+    if (state.viewMode !== nextMode) {
+      state.viewMode = nextMode;
+      resetFilters();
+      const nextView = getViewContext();
+      if (!canAccessRoute(state.route, nextView.effectiveUser.role)) state.route = 'dashboard';
+      render();
+    }
+    return;
+  }
+
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
     const target = navBtn.dataset.nav;
@@ -601,8 +650,9 @@ document.addEventListener('click', async e => {
 
   const openTaskBtn = e.target.closest('[data-open-task]');
   if (openTaskBtn && state.data) {
-    const task = state.data.tasks.find(t => t.id === openTaskBtn.dataset.openTask);
-    if (task) openModal(task.title, renderTaskModal({ task, user: state.user, data: state.data }));
+    const view = getViewContext();
+    const task = view.scopedData.tasks.find(t => t.id === openTaskBtn.dataset.openTask) || state.data.tasks.find(t => t.id === openTaskBtn.dataset.openTask);
+    if (task) openModal(task.title, renderTaskModal({ task, user: view.effectiveUser, data: view.scopedData }));
     return;
   }
 
@@ -628,8 +678,9 @@ document.addEventListener('click', async e => {
     try {
       await store.updateMemberTaskStatus(startTaskBtn.dataset.startTask, 'in_progress', {});
       toast('Task status updated to In Progress.');
-      const updated = state.data?.tasks.find(t => t.id === startTaskBtn.dataset.startTask);
-      if (updated) openModal(updated.title, renderTaskModal({ task: updated, user: state.user, data: state.data }));
+      const view = getViewContext();
+      const updated = view.scopedData?.tasks.find(t => t.id === startTaskBtn.dataset.startTask);
+      if (updated) openModal(updated.title, renderTaskModal({ task: updated, user: view.effectiveUser, data: view.scopedData }));
     } catch (err) {
       toast(friendlyError(err));
       startTaskBtn.disabled = false;
@@ -733,8 +784,11 @@ document.addEventListener('click', async e => {
     return;
   }
   if (action === 'new-task' && ['admin_board', 'dept_head'].includes(state.user?.role) && state.data) {
-    const preferredDeptId = state.user.role === 'admin_board' && state.dept !== 'all' ? state.dept : '';
-    openModal('Assign Department Task', renderCreateTaskModal({ user: state.user, data: state.data, preferredDeptId }));
+    const view = getViewContext();
+    const preferredDeptId = view.isDeptHeadView
+      ? (view.activeDept?.id || '')
+      : (state.dept !== 'all' ? state.dept : '');
+    openModal('Assign Department Task', renderCreateTaskModal({ user: view.effectiveUser, data: view.scopedData, preferredDeptId }));
     return;
   }
   if (action === 'select-all-assignees') {
@@ -752,13 +806,14 @@ document.addEventListener('click', async e => {
     return;
   }
   if ((action === 'give-points' || action === 'give-strike') && ['admin_board', 'dept_head'].includes(state.user?.role) && state.data) {
+    const view = getViewContext();
     const type = action === 'give-strike' ? 'strike' : 'points';
     const memberId = actionBtn.dataset.member || '';
     const taskRef = actionBtn.dataset.taskRef || '';
     const returnTaskId = actionBtn.dataset.returnTask || '';
     openModal(
       type === 'strike' ? 'Manually Issue / Clear Strike' : 'Manually Give / Deduct Points',
-      renderScoreModal({ type, user: state.user, data: state.data, memberId, taskRef, returnTaskId })
+      renderScoreModal({ type, user: view.effectiveUser, data: view.scopedData, memberId, taskRef, returnTaskId })
     );
     return;
   }
@@ -789,6 +844,8 @@ document.addEventListener('click', async e => {
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       state.user = null;
       state.data = null;
+      state.viewMode = 'board';
+      state.headDeptId = '';
       state.error = '';
       render();
     }
@@ -805,6 +862,12 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'island-dept-select') {
+    state.headDeptId = e.target.value;
+    resetFilters();
+    render();
+    return;
+  }
   if (e.target.id === 'dept-filter') {
     state.dept = e.target.value;
     render();
@@ -992,9 +1055,10 @@ document.addEventListener('submit', async e => {
         priority: fd.get('priority')
       });
       const returnId = form.dataset.returnTask;
-      const updated = returnId && state.data?.tasks.find(t => t.id === returnId);
+      const view = getViewContext();
+      const updated = returnId && view.scopedData?.tasks.find(t => t.id === returnId);
       if (updated) {
-        openModal(updated.title, renderTaskModal({ task: updated, user: state.user, data: state.data }));
+        openModal(updated.title, renderTaskModal({ task: updated, user: view.effectiveUser, data: view.scopedData }));
       } else {
         closeModal();
       }
@@ -1054,9 +1118,10 @@ document.addEventListener('submit', async e => {
         relatedTaskId: fd.get('relatedTaskId') || ''
       });
       const returnId = form.dataset.returnTask;
-      const returnTask = returnId && state.data?.tasks.find(t => t.id === returnId);
+      const view = getViewContext();
+      const returnTask = returnId && view.scopedData?.tasks.find(t => t.id === returnId);
       if (returnTask) {
-        openModal(returnTask.title, renderTaskModal({ task: returnTask, user: state.user, data: state.data }));
+        openModal(returnTask.title, renderTaskModal({ task: returnTask, user: view.effectiveUser, data: view.scopedData }));
       } else {
         closeModal();
       }

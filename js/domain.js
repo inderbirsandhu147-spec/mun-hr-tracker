@@ -736,3 +736,47 @@ export function computeDepartmentSummaries({ members = [], departments = [], tas
   });
 }
 
+export function resolveHeadedDepartments(user, departments = []) {
+  if (!user || user.role !== 'admin_board' || !Array.isArray(departments) || !departments.length) {
+    return [];
+  }
+  const explicit = departments.filter(d => d.headMemberId && d.headMemberId === user.memberId);
+  if (explicit.length) return explicit;
+  const home = departments.find(d => d.id === user.departmentId);
+  if (home) return [home];
+  return [departments[0]];
+}
+
+export function scopeDataForView(user, data, viewMode = 'board', selectedDeptId = '') {
+  const departments = data?.departments || [];
+  const headedDepts = resolveHeadedDepartments(user, departments);
+  const canSwitch = user?.role === 'admin_board' && headedDepts.length > 0;
+
+  if (!canSwitch || viewMode !== 'dept_head' || !data) {
+    return {
+      effectiveUser: user,
+      scopedData: data,
+      activeDept: headedDepts.find(d => d.id === selectedDeptId) || headedDepts[0] || null,
+      headedDepts,
+      canSwitch,
+      isDeptHeadView: false
+    };
+  }
+
+  const activeDept = headedDepts.find(d => d.id === selectedDeptId) || headedDepts[0];
+  return {
+    effectiveUser: { ...user, role: 'dept_head', departmentId: activeDept.id },
+    scopedData: {
+      ...data,
+      departments: [activeDept],
+      members: (data.members || []).filter(m => m.departmentId === activeDept.id),
+      tasks: (data.tasks || []).filter(t => t.departmentId === activeDept.id),
+      scoreRecords: (data.scoreRecords || []).filter(r => r.departmentId === activeDept.id)
+    },
+    activeDept,
+    headedDepts,
+    canSwitch: true,
+    isDeptHeadView: true
+  };
+}
+
