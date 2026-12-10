@@ -1445,7 +1445,7 @@ async function createSupabaseStore(config, onAuth, onError) {
     const generation = ++authGeneration;
     stopRealtime();
     activeUser = null;
-    if (!sessionUser) { onAuth(null); return; }
+    if (!sessionUser) { onAuth(null, api); return; }
 
     try {
       const { data: clubRow, error } = await client
@@ -1464,7 +1464,7 @@ async function createSupabaseStore(config, onAuth, onError) {
           role: 'unassigned',
           name: sessionUser.user_metadata?.full_name || sessionUser.email || 'User'
         };
-        onAuth(activeUser);
+        onAuth(activeUser, api);
         return;
       }
 
@@ -1476,21 +1476,11 @@ async function createSupabaseStore(config, onAuth, onError) {
         departmentId: clubRow.department_id || '',
         memberId: clubRow.member_id || ''
       };
-      onAuth(activeUser);
+      onAuth(activeUser, api);
     } catch (err) {
       if (generation === authGeneration) onError(err);
     }
   }
-
-  // Defer DB queries outside Supabase's onAuthStateChange callback to prevent v2 auth-lock deadlocks
-  client.auth.onAuthStateChange((event, session) => {
-    if (event === 'TOKEN_REFRESHED' && session?.user?.id === activeUser?.uid) return;
-    const force = event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED';
-    setTimeout(() => { identify(session?.user || null, { force }); }, 0);
-  });
-
-  const { data: initialSession } = await client.auth.getSession();
-  await identify(initialSession?.session?.user || null, { force: true });
 
   function requireActor() {
     if (!activeUser || !ROLES.includes(activeUser.role)) {
@@ -1563,7 +1553,7 @@ async function createSupabaseStore(config, onAuth, onError) {
     return { id: path, name: file.name, size: file.size, type: file.type || 'application/octet-stream', path };
   }
 
-  return {
+  const api = {
     mode: 'supabase',
     capabilities,
     isGoogleEnabled() {
@@ -1591,8 +1581,10 @@ async function createSupabaseStore(config, onAuth, onError) {
     },
     async setOwnPassword(password) {
       if (!activeUser) throw new Error('Sign in required.');
-      if (String(password || '').length < 8) throw new Error('Password must be at least 8 characters.');
-      const { error } = await client.auth.updateUser({ password });
+      const clean = String(password || '');
+      if (clean.length < 8) throw new Error('Password must be at least 8 characters.');
+      if (clean.length > 64) throw new Error('Password must be 64 characters or fewer.');
+      const { error } = await client.auth.updateUser({ password: clean });
       if (error) throw error;
     },
     async bootstrapFirstAdmin(name) {
@@ -1862,6 +1854,18 @@ async function createSupabaseStore(config, onAuth, onError) {
       return data;
     }
   };
+
+  // Defer DB queries outside Supabase's onAuthStateChange callback to prevent v2 auth-lock deadlocks
+  client.auth.onAuthStateChange((event, session) => {
+    if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session?.user?.id === activeUser?.uid) return;
+    const force = event === 'SIGNED_IN' || event === 'SIGNED_OUT';
+    setTimeout(() => { identify(session?.user || null, { force }); }, 0);
+  });
+
+  const { data: initialSession } = await client.auth.getSession();
+  await identify(initialSession?.session?.user || null, { force: true });
+
+  return api;
 }
 
 
@@ -2660,8 +2664,8 @@ const state = {
 
 const ROUTE_ACCESS = {
   admin_board: ['dashboard', 'departments', 'scoreboard', 'verify', 'tasks', 'weekly', 'members', 'exports', 'customisation', 'setup'],
-  dept_head: ['dashboard', 'scoreboard', 'verify', 'tasks', 'weekly', 'customisation'],
-  member: ['dashboard', 'tasks', 'weekly', 'my-scores', 'customisation']
+  dept_head: ['dashboard', 'scoreboard', 'verify', 'tasks', 'weekly', 'customisation', 'setup'],
+  member: ['dashboard', 'tasks', 'weekly', 'my-scores', 'customisation', 'setup']
 };
 
 const ROUTE_TITLES = {
@@ -2797,7 +2801,8 @@ async function connectSupabase() {
   try {
     store = await createSupabaseStore(
       settings,
-      user => {
+      (user, storeRef) => {
+        if (storeRef) store = storeRef;
         state.route = 'dashboard';
         resetFilters();
         subscribeUser(user);
@@ -2910,21 +2915,20 @@ function renderCustomisationPage() {
   </section>`;
 }
 
-function renderSetupPage() {
-  return `<div class="page-heading">
-    <div><h1>Settings</h1></div>
-  </div>
-  <div class="two-col">
-    <section class="panel"><div class="panel-head"><div><h2>Change Password</h2></div></div>
+function renderSetupPage(view) {
+  const isBoard = view?.effectiveUser?.role === 'admin_board';
+  const passwordPanel = `<section class="panel" ${isBoard ? '' : 'style="max-width:460px"'}><div class="panel-head"><div><h2>Change Password</h2></div></div>
     <div class="panel-body">
       <form data-form="changepass" novalidate>
-        <label class="field">New password (min 8 characters)<input name="password" type="password" required minlength="8" maxlength="64" autocomplete="new-password"></label>
+        <label class="field">New password (min 8 characters)<input name="password" type="password" required minlength="8" maxlength="64" autocomplete="new-password" placeholder="Enter new password"></label>
+        <label class="field">Confirm new password<input name="confirmPassword" type="password" required minlength="8" maxlength="64" autocomplete="new-password" placeholder="Re-enter new password"></label>
         <p class="form-error" role="alert"></p>
         <p class="form-message"></p>
         <button class="btn primary" type="submit">${icon('lock-shield', 'sm')} Update Password</button>
       </form>
-    </div></section>
-    <section class="panel"><div class="panel-head"><div><h2>Quarterly Reset</h2><p>Back up records before resetting for a new quarter.</p></div></div>
+    </div></section>`;
+
+  const resetPanel = isBoard ? `<section class="panel"><div class="panel-head"><div><h2>Quarterly Reset</h2><p>Back up records before resetting for a new quarter.</p></div></div>
     <div class="panel-body stack">
       <div class="inline-actions">
         <button type="button" class="btn" data-export="database-json">${icon('export-download', 'sm')} Download Backup</button>
@@ -2940,8 +2944,12 @@ function renderSetupPage() {
         <p class="form-error" role="alert"></p>
         <button class="btn danger" type="submit">${icon('trash-remove', 'sm')} Run Quarterly Reset</button>
       </form>
-    </div></section>
-  </div>`;
+    </div></section>` : '';
+
+  return `<div class="page-heading">
+    <div><h1>Settings</h1></div>
+  </div>
+  ${isBoard ? `<div class="two-col">${passwordPanel}${resetPanel}</div>` : passwordPanel}`;
 }
 
 function renderDynamicIsland(view) {
@@ -2992,7 +3000,7 @@ function renderActivePage(view) {
     case 'customisation':
       return renderCustomisationPage();
     case 'setup':
-      return renderSetupPage();
+      return renderSetupPage(view);
     default:
       return renderMemberDashboard(ctx);
   }
@@ -3045,7 +3053,7 @@ function render() {
       <div class="nav-label spaced">Preferences</div>
       <nav class="nav" aria-label="Settings navigation">
         <button type="button" data-nav="customisation" class="${state.route === 'customisation' ? 'active' : ''}">${icon('theme-palette')}<span>Appearance</span></button>
-        ${effRole === 'admin_board' ? `<button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Settings</span></button>` : ''}
+        <button type="button" data-nav="setup" class="${state.route === 'setup' ? 'active' : ''}">${icon('settings-gear')}<span>Settings</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="account">
@@ -3562,6 +3570,7 @@ document.addEventListener('submit', async e => {
     }
 
     if (kind === 'quarterly-reset') {
+      if (state.user?.role !== 'admin_board') throw new Error('Only Admin / Board members can run quarterly resets.');
       const confirmText = String(fd.get('confirmText') || '').trim().toUpperCase();
       if (confirmText !== 'RESET') throw new Error('Type RESET in the confirmation box to proceed.');
       const res = await store.quarterlyReset({
@@ -3576,7 +3585,10 @@ document.addEventListener('submit', async e => {
 
     if (kind === 'changepass') {
       const pwd = String(fd.get('password') || '');
+      const confirmPwd = String(fd.get('confirmPassword') || '');
       if (pwd.length < 8) throw new Error('Choose a password with at least 8 characters.');
+      if (pwd.length > 64) throw new Error('Password must be 64 characters or fewer.');
+      if (confirmPwd !== pwd) throw new Error('Passwords do not match.');
       await store.setOwnPassword(pwd);
       form.reset();
       if (msgEl) msgEl.textContent = 'Password updated successfully.';

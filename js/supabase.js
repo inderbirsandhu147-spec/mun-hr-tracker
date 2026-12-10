@@ -207,7 +207,7 @@ export async function createSupabaseStore(config, onAuth, onError) {
     const generation = ++authGeneration;
     stopRealtime();
     activeUser = null;
-    if (!sessionUser) { onAuth(null); return; }
+    if (!sessionUser) { onAuth(null, api); return; }
 
     try {
       const { data: clubRow, error } = await client
@@ -226,7 +226,7 @@ export async function createSupabaseStore(config, onAuth, onError) {
           role: 'unassigned',
           name: sessionUser.user_metadata?.full_name || sessionUser.email || 'User'
         };
-        onAuth(activeUser);
+        onAuth(activeUser, api);
         return;
       }
 
@@ -238,21 +238,11 @@ export async function createSupabaseStore(config, onAuth, onError) {
         departmentId: clubRow.department_id || '',
         memberId: clubRow.member_id || ''
       };
-      onAuth(activeUser);
+      onAuth(activeUser, api);
     } catch (err) {
       if (generation === authGeneration) onError(err);
     }
   }
-
-  // Defer DB queries outside Supabase's onAuthStateChange callback to prevent v2 auth-lock deadlocks
-  client.auth.onAuthStateChange((event, session) => {
-    if (event === 'TOKEN_REFRESHED' && session?.user?.id === activeUser?.uid) return;
-    const force = event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED';
-    setTimeout(() => { identify(session?.user || null, { force }); }, 0);
-  });
-
-  const { data: initialSession } = await client.auth.getSession();
-  await identify(initialSession?.session?.user || null, { force: true });
 
   function requireActor() {
     if (!activeUser || !ROLES.includes(activeUser.role)) {
@@ -325,7 +315,7 @@ export async function createSupabaseStore(config, onAuth, onError) {
     return { id: path, name: file.name, size: file.size, type: file.type || 'application/octet-stream', path };
   }
 
-  return {
+  const api = {
     mode: 'supabase',
     capabilities,
     isGoogleEnabled() {
@@ -353,8 +343,10 @@ export async function createSupabaseStore(config, onAuth, onError) {
     },
     async setOwnPassword(password) {
       if (!activeUser) throw new Error('Sign in required.');
-      if (String(password || '').length < 8) throw new Error('Password must be at least 8 characters.');
-      const { error } = await client.auth.updateUser({ password });
+      const clean = String(password || '');
+      if (clean.length < 8) throw new Error('Password must be at least 8 characters.');
+      if (clean.length > 64) throw new Error('Password must be 64 characters or fewer.');
+      const { error } = await client.auth.updateUser({ password: clean });
       if (error) throw error;
     },
     async bootstrapFirstAdmin(name) {
@@ -624,4 +616,16 @@ export async function createSupabaseStore(config, onAuth, onError) {
       return data;
     }
   };
+
+  // Defer DB queries outside Supabase's onAuthStateChange callback to prevent v2 auth-lock deadlocks
+  client.auth.onAuthStateChange((event, session) => {
+    if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session?.user?.id === activeUser?.uid) return;
+    const force = event === 'SIGNED_IN' || event === 'SIGNED_OUT';
+    setTimeout(() => { identify(session?.user || null, { force }); }, 0);
+  });
+
+  const { data: initialSession } = await client.auth.getSession();
+  await identify(initialSession?.session?.user || null, { force: true });
+
+  return api;
 }
