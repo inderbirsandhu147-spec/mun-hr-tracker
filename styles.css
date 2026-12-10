@@ -357,24 +357,123 @@ small, .small { font-size: 0.82rem; letter-spacing: 0.005em; }
    ========================================================= */
 .workspace { grid-column: 2; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
-  height: 56px;
-  padding: 0 28px;
+  min-height: 56px;
+  padding: 6px 28px;
   background: var(--chrome);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid var(--line);
   box-shadow: inset 0 -0.5px 0 var(--chrome-edge);
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 14px;
   position: sticky;
   top: 0;
   z-index: 5;
 }
-.breadcrumb { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.topbar-left { display: flex; align-items: center; gap: 8px; justify-self: start; min-width: 0; }
+.breadcrumb { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .breadcrumb b { color: var(--ink); font-weight: 600; }
-.top-actions { display: flex; gap: 10px; align-items: center; }
+.top-actions { display: flex; gap: 10px; align-items: center; justify-self: end; }
+
+/* =========================================================
+   APPLE DYNAMIC ISLAND VIEW SWITCHER (Board <-> Dept Head)
+   ========================================================= */
+.island-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+}
+.dynamic-island {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.24);
+  transition: transform 240ms var(--ease-apple), box-shadow 240ms var(--ease-apple), padding 240ms var(--ease-apple);
+}
+:root[data-color-mode="dark"] .dynamic-island {
+  background: rgba(2, 6, 17, 0.94);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+}
+.dynamic-island:hover {
+  transform: scale(1.015);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24), inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+}
+.island-tab {
+  border: 0;
+  background: transparent;
+  color: rgba(248, 250, 252, 0.66);
+  border-radius: 999px;
+  height: 28px;
+  padding: 0 13px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: transform 100ms ease-out, background-color 220ms var(--ease-apple), color 180ms var(--ease-apple);
+}
+.island-tab:hover { color: rgba(255, 255, 255, 0.92); }
+.island-tab:active { transform: scale(0.95); }
+.island-tab.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.24);
+}
+.island-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
+  transition: background-color 220ms var(--ease-apple), box-shadow 220ms var(--ease-apple);
+}
+.island-tab.active .island-dot.board {
+  background: #60A5FA;
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.8);
+}
+.island-tab.active .island-dot.head {
+  background: #FBBF24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+}
+.island-code {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.2);
+  color: #FDE68A;
+}
+.island-select {
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FDE68A;
+  border-radius: 999px;
+  height: 24px;
+  padding: 0 8px;
+  margin-left: 2px;
+  margin-right: 2px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.island-select option {
+  background: #0F172A;
+  color: #F8FAFC;
+}
 
 .search {
   display: flex;
@@ -991,6 +1090,20 @@ dialog::backdrop {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .two-col { grid-template-columns: 1fr; }
 }
+@media (max-width: 960px) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 8px 16px;
+    row-gap: 8px;
+  }
+  .island-wrap {
+    order: 3;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+}
 @media (max-width: 780px) {
   .shell { display: block; }
   .sidebar { transform: translateX(-100%); transition: transform 240ms var(--ease-apple); width: 256px; }
@@ -999,7 +1112,7 @@ dialog::backdrop {
   .menu-btn { display: inline-grid; }
   .breadcrumb, .search kbd { display: none; }
   .search input { width: 130px; }
-  .topbar { padding: 0 14px; }
+  .topbar { padding: 8px 14px; }
   .main { padding: 18px 14px 28px; }
   .form-grid, .checklist, .evidence-row { grid-template-columns: 1fr; }
 }
@@ -1009,18 +1122,18 @@ dialog::backdrop {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .btn:active, .icon-btn:active, .nav button:active, .theme-toggle-pill:active, .theme-option:active {
+  .btn:active, .icon-btn:active, .nav button:active, .theme-toggle-pill:active, .theme-option:active, .island-tab:active, .dynamic-island:hover {
     transform: none !important;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar, .topbar, .panel, .stat, .login-card, #toast {
+  .sidebar, .topbar, .panel, .stat, .login-card, #toast, .dynamic-island {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background: var(--surface-solid) !important;
   }
-  #toast { background: #0F172A !important; }
+  #toast, .dynamic-island { background: #0F172A !important; }
 }
 
 @media (prefers-contrast: more) {
